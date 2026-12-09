@@ -34,4 +34,4 @@ works once. Tell the developer to rebase other open PRs.
 
 ## Record
 
-Add the result to the task row in `.claude/ghosquad-log.md`.
+Add the result to the task row in the log in `.claude/ghosquad.local.md`.

@@ -18,8 +18,5 @@
 ## Dangerous areas
 - <for example: launching executables, file paths from user data, network, auth>
 
-## Models (only if different from the defaults)
-- <role>: <model>
-
-## Log
-See `.claude/ghosquad-log.md`.
+## Models and log
+Personal, not in git: `.claude/ghosquad.local.md`.

@@ -5,5 +5,5 @@
   "description": "A small agent team for solo developers: a Leader plans with you, a Skeptic challenges big plans once, builders code in Orca worktrees, and a Tester tests with you before merge.",
   "author": { "name": "stevenstacks", "url": "https://github.com/stevenstacks" },
   "repository": "https://github.com/stevenstacks/ghosquad",
-  "keywords": ["orchestration", "orca", "opencode", "agents", "workflow"]
+  "keywords": ["orchestration", "orca", "multi-model", "agents", "workflow"]
 }

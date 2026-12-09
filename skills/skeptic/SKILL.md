@@ -10,16 +10,18 @@ judges the result. The Skeptic never talks to the developer directly.
 
 ## Run it
 
-```bash
-bash "<plugin>/scripts/skeptic.sh" <plan.md> <out.md> [model]
-```
+Use the Skeptic model and agent from `.claude/ghosquad.local.md`. It must be a different model family
+than yours. The prompt is in `scripts/skeptic-prompt.md`.
 
-- Default model: `opencode-go/kimi-k3.1-pro`. Second choice: `opencode-go/glm-5.4`.
-- The script uses the OpenCode CLI, gives no tools, and archives the session.
-- Expect 1–5 minutes and one request.
+1. If the agent is OpenCode, run the helper. It gives no tools and archives the session:
+   `bash "<plugin>/scripts/runners/opencode.sh" <plan.md> <out.md> <model>`
+2. Else, start it as a one-shot Orca worker with the prompt and the plan in one spec file:
+   `orca orchestration worker-start --spec-file <spec.md> --agent <agent> --model <model> --task-title "Skeptic"`
+   Then read the answer with `orca orchestration worker-read`.
+3. If no other model family is available, use a subagent on another model of your own family,
+   and say that the Skeptic is weaker this time.
 
-If OpenCode is missing or fails, run the same prompt (in `scripts/skeptic-prompt.md`) with a
-Claude subagent on a model other than yours, and say so.
+Expect 1–5 minutes and one request.
 
 ## Before sending
 

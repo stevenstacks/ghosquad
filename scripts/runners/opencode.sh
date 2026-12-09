@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Send a plan to the Skeptic model once. Usage: skeptic.sh <plan.md> <out.md> [model]
+# Send a plan to the Skeptic model once. Usage: opencode.sh <plan.md> <out.md> <model>
 set -euo pipefail
 
 plan="$1"
 out="$2"
-model="${3:-opencode-go/kimi-k3.1-pro}"
-here="$(cd "$(dirname "$0")" && pwd)"
+model="${3:?model required}"
+here="$(cd "$(dirname "$0")/.." && pwd)"
 
 # Orca keeps its own OpenCode copy when none is on PATH.
 oc="$(command -v opencode || true)"

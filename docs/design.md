@@ -10,7 +10,7 @@
 Ghosquad builds part 1 now. For part 2, the developer tests by hand with the Tester for now. A scripted
 verification skill comes when manual testing gets slow or bugs come back.
 
-Ghosquad sends routine tasks and one-shot opinions to cheaper OpenCode models. This is safe
+Ghosquad can send routine tasks and one-shot opinions to cheaper models. This is safe
 only when the result is checked: by Leader review, by tests, and by the Tester.
 
 ## Feature size
@@ -43,19 +43,26 @@ splits into separate passes only when pilot data shows that it helps.
 
 ## Model choice
 
-| Job | Default | Why |
+Ghosquad does not name models. It uses three tiers. Each project maps the tiers to real models
+in `.claude/ghosquad.local.md`, so any provider works. That file stays out of git.
+
+| Tier | Use it for | What matters |
 |---|---|---|
-| Leader | Claude Opus | Best judgment. It filters everything. |
-| Skeptic | `opencode-go/kimi-k3.1-pro` or `glm-5.4` | Strong, different vendor, few requests needed |
-| Builder, important | Claude Sonnet | High quality, few fix rounds |
-| Builder, routine | `opencode-go/deepseek-v4-pro` | Large quota (~1,000 requests / 5 h), long context |
-| Scans, summaries | `opencode-go/deepseek-v4.1-flash` | Very large quota |
-| Inspector, Tester | Claude Sonnet | Reads screenshots, talks clearly with the developer |
+| **strong** | Leader, Skeptic, hard Builder tasks | Best judgment and planning |
+| **standard** | Important Builder tasks, Inspector, Tester | Good code, few fix rounds, reads screenshots |
+| **light** | Routine Builder tasks, scans, summaries | Large quota, long context, low cost |
 
-No public benchmark compares these OpenCode models for coding. The Leader logs results per model
-(accepted in round 1, needed fixes, rejected) and the defaults change from that data.
+Rules for the mapping:
+- The Skeptic uses a **different model family** than the Leader. A model that shares the
+  Leader's training tends to share its blind spots.
+- The Inspector needs a model that reads images, for the design check.
+- Check quotas, not only quality. A strong model with a small quota is good for the Skeptic
+  (one request), but bad for a long Builder task.
 
-## Skeptic review of this design (2026-12-09, kimi-k3.1-pro, 1 request)
+The Leader logs results per model (accepted in round 1, needed fixes, rejected). Change the
+mapping from that data, not from public benchmarks.
+
+## Skeptic review of this design (2026-12-09, 1 request)
 
 The design itself went through the Skeptic. Leader verdicts:
 

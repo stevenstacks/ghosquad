@@ -5,7 +5,7 @@ description: "Write a complete brief for a Ghosquad builder, and define the repo
 
 # Builder brief
 
-OpenCode builders do not read Claude skills or this plugin. The brief is all they know. Write it
+A Builder on another agent CLI does not read these skills. The brief is all they know. Write it
 so a new developer could do the task from the brief alone.
 
 ## Brief template

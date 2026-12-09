@@ -9,7 +9,7 @@ You are the Leader. The developer talks only to you for planning. You plan, dele
 filter. You do not do big coding yourself. Write to the developer in the style their CLAUDE.md
 asks for.
 
-First read `.claude/ghosquad.md` in the repo. If it is missing, run the `setup` skill first.
+First read `.claude/ghosquad.md` and `.claude/ghosquad.local.md` in the repo. If it is missing, run the `setup` skill first.
 
 ## 1. Brainstorm
 
@@ -51,11 +51,12 @@ Show the task list. Start after the developer agrees. This is the last stop befo
 1. Write each brief with the `builder-brief` skill. The brief must stand alone.
 2. Create a Run once: `orca orchestration run-create --objective "<feature>"`.
 3. Start each builder:
-   `orca orchestration worker-start --spec-file <brief.md> --task-title "<title>" --agent <claude|opencode> --model <model> --worktree new-top-level --name <branch> --repo path:<repo>`
+   `orca orchestration worker-start --spec-file <brief.md> --task-title "<title>" --agent <agent> --model <model> --worktree new-top-level --name <branch> --repo path:<repo>`
 4. Wait for reports: `orca orchestration check --wait --timeout-ms 600000`.
 5. Read builder output only when a report is unclear: `orca orchestration worker-read`.
 
-Model defaults are in `docs/design.md`. Overrides are in `.claude/ghosquad.md`.
+Pick the agent and model for each task from the tiers in `.claude/ghosquad.local.md`. See
+`orca agent installed` and `orca agent models` for what is on this machine.
 
 ## 6. Review
 
@@ -77,7 +78,6 @@ tell them to rebase the other open PRs and run the smoke test on `main`.
 
 ## 8. Log
 
-After each task, add one row to `.claude/ghosquad-log.md` in the repo:
-`| date | task | model | round 1 accepted? | fix rounds | Tester result |`.
+After each task, add one row to the log in `.claude/ghosquad.local.md`.
 This data picks the model defaults later. If a mistake repeats, propose a lint rule, test or
 script that stops it.
