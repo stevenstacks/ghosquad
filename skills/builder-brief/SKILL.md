@@ -27,7 +27,7 @@ so a new developer could do the task from the brief alone.
 - Tests pass: `<test command>`
 
 ## Rules
-- Branch: `<feat|fix>/<name>`. Small commits with clear messages.
+- Branch: `<feat|fix|chore>/<name>` (release branches are `release/vX.Y.Z`). Small commits with clear messages.
 - Comments: max 2 short sentences, say why, not what.
 - UI: use only the spacing tokens and components in <design file>. No free padding values.
 - Do not push. Do not merge. Do not change other branches.
