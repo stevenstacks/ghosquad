@@ -1,0 +1,12 @@
+{
+  "name": "ghosquad",
+  "description": "Ghosquad: an agent team for solo developers",
+  "owner": { "name": "stevenstacks", "url": "https://github.com/stevenstacks" },
+  "plugins": [
+    {
+      "name": "ghosquad",
+      "source": "./",
+      "description": "Leader, Skeptic, Builders, Inspector and Tester on Claude Code + Orca + OpenCode."
+    }
+  ]
+}
