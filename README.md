@@ -16,13 +16,28 @@ cheaper one where the work is routine. You choose the models per project.
 
 ## The squad
 
-| Role | Job | Model tier | When |
-|---|---|---|---|
-| **Leader** | Brainstorm, size the feature, plan, split tasks, review, filter | strong | Always |
-| **Skeptic** | Challenge the plan once, max 5 objections | strong, from a different model family than the Leader | Large features only |
-| **Builder** | Code in its own worktree, run tests, report | standard or light | One per task |
-| **Inspector** | Check the diff for design, security and performance, in one pass by default | standard, can read images | Diff touches risky areas |
-| **Tester** | Test with you, give `READY TO MERGE` or `NOT YET` | standard | Every PR |
+<table>
+  <tr>
+    <td align="center" width="120"><img src="assets/roles/leader.png" width="96" alt=""><br><b>Leader</b></td>
+    <td>Plans with you. Sizes the feature, splits it into tasks, reviews every diff and filters every opinion. The only agent you talk to while planning.<br><sub>Model: strong · When: Always</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="120"><img src="assets/roles/skeptic.png" width="96" alt=""><br><b>Skeptic</b></td>
+    <td>Reads a big plan with fresh eyes and gives max 5 objections, once. May say "no serious objection".<br><sub>Model: strong, from a different model family than the Leader · When: Large features only</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="120"><img src="assets/roles/builder.png" width="96" alt=""><br><b>Builder</b></td>
+    <td>Codes one task in its own worktree, runs the tests and reports what changed and how to test it.<br><sub>Model: standard or light · When: One per task</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="120"><img src="assets/roles/inspector.png" width="96" alt=""><br><b>Inspector</b></td>
+    <td>Checks the diff for design, security and performance. Every finding comes with evidence.<br><sub>Model: standard, can read images · When: Diff touches UI, risky areas or hot paths</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="120"><img src="assets/roles/tester.png" width="96" alt=""><br><b>Tester</b></td>
+    <td>Tests the PR together with you, step by step, and says <code>READY TO MERGE</code> or <code>NOT YET</code>.<br><sub>Model: standard · When: Every PR</sub></td>
+  </tr>
+</table>
 
 The tiers map to real models in `.claude/ghosquad.local.md` in each project. That file is personal
 and stays out of git, because each developer has different model access. See
