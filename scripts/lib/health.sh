@@ -6,6 +6,7 @@ gq_health() {
     return 0
   }
   _dir=$(dirname "$_prof")
+  _top=$(git -C "$(dirname "$_dir")" rev-parse --show-toplevel 2>/dev/null) && echo "profile folder is inside a git repo: $_top"
 
   _sv=$(gq_get "$_prof" schema || echo 0)
   [ "$_sv" -lt "$(gq_schema_version)" ] 2>/dev/null && echo "profile schema $_sv is older than $(gq_schema_version)"

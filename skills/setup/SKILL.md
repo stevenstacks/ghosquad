@@ -35,7 +35,7 @@ description: "Set up Ghosquad: choose team, solo or both, describe the workflow,
    - Offer: **A. Recommended**, **B. Cheap**, **C. Manual**. Apply the rules in the Roles table of `<plugin>/templates/schema.md`.
    - Show a table: role, on/off, agent, model. Every role except the Leader can be off.
 9. **Summary.** Show all values, including template defaults. Ask "Change anything?"
-10. **Write.** For each profile folder:
+10. **Write.** If `<dir>` is inside a git repo, stop and ask for a folder outside it. For each profile folder:
     - `<dir>/.ghosquad/profile.md` with `schema:` from `gq schema version`.
     - `<dir>/.ghosquad/models.md` from `<plugin>/templates/models.md`, then `gq role set <role> on|off <agent> <model>` for each role.
     - Create the vault folder if it does not exist (ask first). Run `gq memory-init` in each profile folder. It creates the memory layout and the `.since` mark, so the backup never summarizes sessions from before setup.
