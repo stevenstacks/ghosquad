@@ -9,10 +9,10 @@
 Ghosquad (ghost + squad) turns one coding agent into a small team. You talk to one agent, the
 **Leader**. The Leader plans with you, splits the work, sends tasks to **Builders**, and filters
 every opinion before it reaches you. You test the result together with the **Tester**, and you
-merge.
+merge. A **Writer** keeps the memory.
 
 Each role can run on a different model. Use a strong model where judgment matters and a
-cheaper one where the work is routine. You choose the models per project.
+cheaper one where the work is routine. Setup maps each role to a model. You can change it later.
 
 ## The squad
 
@@ -37,13 +37,18 @@ cheaper one where the work is routine. You choose the models per project.
     <td align="center" width="120"><img src="assets/roles/tester.png" width="96" alt=""><br><b>Tester</b></td>
     <td>Tests the PR together with you, step by step, and says <code>READY TO MERGE</code> or <code>NOT YET</code>.<br><sub>Model: standard · When: Every PR</sub></td>
   </tr>
+  <tr>
+    <td align="center" width="120"><img src="assets/roles/writer.png" width="96" alt=""><br><b>Writer</b></td>
+    <td>Writes the session summary into memory. Later also PR descriptions and ticket comments.<br><sub>Model: mid-level · When: After each Ghosquad session</sub></td>
+  </tr>
 </table>
 
-The tiers map to real models in `.claude/ghosquad.local.md` in each project. That file is personal
-and stays out of git, because each developer has different model access. See
-[docs/design.md](docs/design.md) for how to choose.
+You see roles, not tiers. Any role except the Leader can be off. See
+[docs/design.md](docs/design.md) for how to choose models.
 
 ## Flow
+
+Normal mode:
 
 ```
 You <-> Leader (brainstorm) -> Leader sizes the feature
@@ -53,35 +58,119 @@ You <-> Leader (brainstorm) -> Leader sizes the feature
   -> Tester + you -> you merge -> Tester smoke test on main
 ```
 
+Ticket mode. Give the Leader a ticket key. It reads the ticket, plans, builds, opens the PR
+and comments on the ticket:
+
+```
+/ghosquad ABC-123 -> Leader reads the ticket -> plan -> you approve
+  -> Builders -> review -> PR -> status comment -> Tester + you -> merge
+```
+
+Hotfix mode. For an incident. The Leader fixes it alone, with no Builders and no Skeptic:
+
+```
+/ghosquad:hotfix <problem> -> Leader finds the cause -> small fix -> PR -> you merge
+```
+
 ## Requirements
 
 - **Claude Code** to run the plugin and its skills.
-- **Orca** for worktrees, Builder launch and the message box between agents.
-- Any agent CLI that Orca can start (for example Claude Code, OpenCode or Copilot), with the
-  models you want to use.
+- **bash**. On Windows, use Git Bash or WSL.
+- Optional: **herdr** or **Orca** for worktrees, Builder launch and the message box between agents.
+  The plain runtime needs no extra tool.
+- Any agent CLI you want to use for a role, with the models you want.
 
 ## Install
 
 ```
-/plugin marketplace add <path-to>/ghosquad
+/plugin marketplace add stevenstacks/ghosquad
 /plugin install ghosquad@ghosquad
 ```
 
-Then, in a project repo:
+Then run `/ghosquad:setup`. It asks a few questions and writes your profile to
+`<dir>/.ghosquad/profile.md` and your models to `<dir>/.ghosquad/models.md`. These files stay
+outside your repos.
 
-1. Run `/ghosquad:setup`. It writes `.claude/ghosquad.md` with the project facts (in git) and
-   `.claude/ghosquad.local.md` with your models and log (not in git).
-2. Run `/ghosquad:lead` and describe what you want to build.
-3. When a PR is ready, run `/ghosquad:tester <PR>`.
+After each plugin update, run `/plugin marketplace update`, then `/ghosquad:update`.
+`/ghosquad:update check` changes nothing. It only reports.
+
+## Talk to the squad
+
+Start with `/ghosquad <request>`. The router reads your request and starts the right skill.
+
+```
+/ghosquad what did we do yesterday?
+/ghosquad I have ticket ABC-123, read it and do it
+/ghosquad prod is down, checkout fails
+```
+
+Shortcuts: start a prompt with `G,` or `Squad,` and the router takes over.
+
+```
+G, what did we do yesterday?
+Squad, I have ticket ABC-123
+```
+
+A prompt like `Go to the file` does nothing special.
+
+## Commands
+
+| Command | Use |
+|---|---|
+| `/ghosquad <request>` | Main way in. The router sends the request to the right skill. |
+| `/ghosquad:setup` | First setup: team, solo or both; workflow; memory; models. |
+| `/ghosquad:update [check]` | After a plugin update: fix the setup, ask only new questions. |
+| `/ghosquad:role [<role> on\|off\|model]` | Show roles and models. Turn a role on or off. Change a model. |
+| `/ghosquad:lead [<KEY> \| idea]` | Ticket mode or brainstorm mode. |
+| `/ghosquad:hotfix <problem>` | Incident mode. The Leader fixes it alone. |
+| `/ghosquad:tester <PR>` | Test a PR with you. |
+| `/ghosquad:inspect <branch>` | Design, security and performance check. |
+| `/ghosquad:skeptic` | Challenge a plan once. |
+| `/ghosquad:backup [vault \| reminder-off \| reminder-on]` | Save the session to memory, or sync to the vault. |
+| `/ghosquad:recall <question>` | Ask the memory. |
+
+## Memory
+
+Memory is plain markdown. There is no database.
+
+```
+<memory>/
+  index.md            table of contents, read first
+  log/YYYY-MM-DD.md   a few lines per session
+  wiki/decisions.md   decision and reason
+  wiki/lessons.md     repeated mistakes
+```
+
+- The Writer summarizes each Ghosquad session in the background when the session ends. It never
+  writes secrets or copied code.
+- Default scope is `backup: ghosquad`. Other values: `all` and `manual`.
+- `/ghosquad:backup` saves the current session now.
+- `/ghosquad:recall <question>` reads the index, then only the files it needs.
+- Vault sync is optional and one-way. `/ghosquad:backup vault` writes one digest note into your
+  vault. After 5 backups without a sync, Ghosquad shows a reminder. Run
+  `/ghosquad:backup reminder-off` to stop it.
 
 ## Rules the squad follows
 
-- The plugin holds the way of working. Each project holds its facts in `.claude/ghosquad.md`.
+- The plugin holds the way of working. Your profile holds your choices. Repo facts live in
+  `<dir>/.ghosquad/repos/<repo>.md`.
 - Every brief is complete. A Builder on another agent CLI does not read these skills.
 - Every finding needs evidence. No evidence, no finding.
 - A lesson that repeats goes into a lint rule, a test or a script, not into more text.
 - Irreversible actions (merge, force-push, delete data) wait for you.
 
+## Contributing
+
+Ghosquad is generic. Do not write company, person, model or path names in shipped files.
+Turn on the commit check once per clone:
+
+```
+git config core.hooksPath .githooks
+```
+
+It runs `scripts/check-generic.sh`. You can keep a personal deny list at
+`~/.config/ghosquad/denylist.txt`. It is never in git. Run `bash tests/run.sh` before each commit.
+
 ## Status
 
-v0.1. All five roles and the setup skill exist. Not tested in a real project yet.
+v0.2. Profiles, roles by model, runtime adapters, memory with backup, and the router.

@@ -1,12 +1,12 @@
 {
   "name": "ghosquad",
-  "description": "Ghosquad: an agent team for solo developers",
+  "description": "A small agent team: a Leader plans with you, Builders code in worktrees, an Inspector and a Tester check the work, and a Writer keeps memory. Any model, any runtime.",
   "owner": { "name": "stevenstacks", "url": "https://github.com/stevenstacks" },
   "plugins": [
     {
       "name": "ghosquad",
       "source": "./",
-      "description": "Leader, Skeptic, Builders, Inspector and Tester, on any model you choose."
+      "description": "A small agent team: a Leader plans with you, Builders code in worktrees, an Inspector and a Tester check the work, and a Writer keeps memory. Any model, any runtime."
     }
   ]
 }
