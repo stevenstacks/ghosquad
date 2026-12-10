@@ -49,3 +49,8 @@ test_start_shows_vault_reminder() {
   out=$(GHOSQUAD_NO_WORKER=1 hook session-start "{\"cwd\":\"$d\"}")
   assert_contains "$out" "reminder-off" "reminder"
 }
+
+test_prompt_g_comma_triggers() { assert_contains "$(hook prompt-submit '{"prompt":"G, what did we do?"}')" "router" "g"; }
+test_prompt_squad_colon_triggers() { assert_contains "$(hook prompt-submit '{"prompt":"  squad: fix it"}')" "router" "squad"; }
+test_prompt_go_does_not_trigger() { assert_eq "$(hook prompt-submit '{"prompt":"Go to the file"}')" "" "go"; }
+test_prompt_g_string_does_not_trigger() { assert_eq "$(hook prompt-submit '{"prompt":"G string test"}')" "" "gstring"; }
