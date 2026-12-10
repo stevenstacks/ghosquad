@@ -5,5 +5,5 @@
   "description": "A small agent team: a Leader plans with you, Builders code in worktrees, an Inspector and a Tester check the work, and a Writer keeps memory. Any model, any runtime.",
   "author": { "name": "stevenstacks", "url": "https://github.com/stevenstacks" },
   "repository": "https://github.com/stevenstacks/ghosquad",
-  "keywords": ["orchestration", "orca", "multi-model", "agents", "workflow"]
+  "keywords": ["orchestration", "orca", "herdr", "memory", "multi-model", "agents", "workflow"]
 }
