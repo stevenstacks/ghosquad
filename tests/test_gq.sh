@@ -13,3 +13,9 @@ test_gq_role_off_on() {
 }
 test_gq_role_leader_off_fails() { d=$(mk); assert_fails sh -c "cd '$d' && bash '$GQ_ROOT/scripts/gq' role set leader off"; }
 test_gq_unknown_command() { assert_fails gq nope; }
+
+test_gq_reminder_off() {
+  d=$(mk); m="$d/mem"; sed "s#<memory path>#$m#" "$d/.ghosquad/profile.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/profile.md"; mkdir "$m"
+  (cd "$d" && gq state set reminder off)
+  assert_eq "$(cd "$d" && gq state get reminder)" "off" "off"
+}
