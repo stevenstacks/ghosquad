@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Fails when a shipped file has personal or machine-specific text.
+set -u
+deny="${GHOSQUAD_DENYLIST:-$HOME/.config/ghosquad/denylist.txt}"
+pattern='/Users/[A-Za-z]|/home/[a-z]|[A-Za-z]:\\Users\\|[Oo]pus|[Ss]onnet|[Hh]aiku|gpt-[0-9o]|[Gg]emini-[0-9]|claude-[a-z]+-[0-9]|[Ll]lama-?[0-9]|[Qq]wen|[Dd]eep[Ss]eek|[Kk]imi|glm-[0-9]'
+skip='^(scripts/check-generic\.sh|tests/test_check_generic\.sh|docs/plans/|assets/)'
+tmp=$(mktemp -d 2>/dev/null || mktemp -d -t gq); trap 'rm -rf "$tmp"' EXIT
+git ls-files | grep -Ev "$skip" > "$tmp/files"
+bad=0
+
+if tr '\n' '\0' < "$tmp/files" | xargs -0 grep -nIE "$pattern" > "$tmp/hits" 2>/dev/null; then
+  echo "Personal or machine-specific text (path or model name):"; cat "$tmp/hits"; bad=1
+fi
+
+if [ -f "$deny" ]; then
+  grep -v -e '^#' -e '^[[:space:]]*$' "$deny" > "$tmp/deny"
+  if [ -s "$tmp/deny" ]; then
+    tr '\n' '\0' < "$tmp/files" | xargs -0 grep -nIiF -f "$tmp/deny" > "$tmp/dhits" 2>/dev/null
+    while IFS= read -r line; do
+      s=$line
+      if [ -f .generic-allow ]; then
+        while IFS= read -r a; do [ -n "$a" ] && s=${s//"$a"/}; done < .generic-allow
+      fi
+      printf '%s\n' "$s" | grep -qiF -f "$tmp/deny" && { echo "Deny-list word: $line"; bad=1; }
+    done < "$tmp/dhits"
+  fi
+else
+  echo "Note: no deny list at $deny. Only generic patterns checked."
+fi
+
+[ "$bad" -eq 0 ] && echo "check-generic: OK"
+exit "$bad"
