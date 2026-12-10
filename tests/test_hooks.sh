@@ -13,3 +13,35 @@ test_start_message_once_per_change() {
   assert_eq "$(hook session-start "{\"cwd\":\"$d\"}")" "" "second run silent"
 }
 test_start_worker_env_skips() { d=$(mk_tmp); assert_eq "$(GHOSQUAD_WORKER=1 hook session-start "{\"cwd\":\"$d\"}")" "" "worker"; }
+
+. "$GQ_ROOT/scripts/lib/all.sh"
+mem_profile() {
+  d=$(mk_tmp); mkdir -p "$d/.ghosquad"; . "$GQ_ROOT/scripts/lib/all.sh"; gq_memory_init "$d/mem"
+  sed "s#<memory path>#$d/mem#" "$GQ_ROOT/templates/profile.solo.md" > "$d/.ghosquad/profile.md"
+  cp "$GQ_ROOT/templates/models.md" "$d/.ghosquad/models.md"
+  printf '%s\n' "$d"
+}
+test_end_enqueues_ghosquad_session() {
+  d=$(mem_profile); t="$d/s9.jsonl"; echo '{"input":{"skill":"ghosquad:lead"}}' > "$t"
+  hook session-end "{\"session_id\":\"s9\",\"transcript_path\":\"$t\",\"cwd\":\"$d\"}"
+  assert_contains "$(cat "$d/mem/.queue")" "s9" "queued"
+}
+test_end_skips_plain_session() {
+  d=$(mem_profile); t="$d/s8.jsonl"; echo '{}' > "$t"
+  hook session-end "{\"session_id\":\"s8\",\"transcript_path\":\"$t\",\"cwd\":\"$d\"}"
+  assert_eq "$(cat "$d/mem/.queue")" "" "not queued"
+}
+test_start_catches_up_missed_session() {
+  d=$(mem_profile); mkdir "$d/t"; sleep 1
+  echo '{"input":{"skill":"ghosquad:lead"}}' > "$d/t/old.jsonl"
+  echo '{}' > "$d/t/now.jsonl"
+  GHOSQUAD_NO_WORKER=1 hook session-start "{\"session_id\":\"now\",\"transcript_path\":\"$d/t/now.jsonl\",\"cwd\":\"$d\"}" >/dev/null
+  assert_contains "$(cat "$d/mem/.queue")" "old" "caught up"
+}
+test_start_shows_vault_reminder() {
+  d=$(mem_profile); mkdir "$d/vault"
+  sed "s#^vault: off#vault: $d/vault#" "$d/.ghosquad/profile.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/profile.md"
+  gq_state_set "$d/mem/.state" backups_since_vault 5
+  out=$(GHOSQUAD_NO_WORKER=1 hook session-start "{\"cwd\":\"$d\"}")
+  assert_contains "$out" "reminder-off" "reminder"
+}
