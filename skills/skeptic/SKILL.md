@@ -10,16 +10,12 @@ judges the result. The Skeptic never talks to the developer directly.
 
 ## Run it
 
-Use the Skeptic model and agent from `.claude/ghosquad.local.md`. It must be a different model family
-than yours. The prompt is in `scripts/skeptic-prompt.md`.
-
-1. If the agent is OpenCode, run the helper. It gives no tools and archives the session:
-   `bash "<plugin>/scripts/runners/opencode.sh" <plan.md> <out.md> <model>`
-2. Else, start it as a one-shot Orca worker with the prompt and the plan in one spec file:
-   `orca orchestration worker-start --spec-file <spec.md> --agent <agent> --model <model> --task-title "Skeptic"`
-   Then read the answer with `orca orchestration worker-read`.
-3. If no other model family is available, use a subagent on another model of your own family,
-   and say that the Skeptic is weaker this time.
+`<plugin>` is two folders above this skill's base directory.
+1. `bash "<plugin>/scripts/gq" role get skeptic` gives `state agent model`. If the state is off, stop and tell the Leader.
+2. If `<plugin>/scripts/agents/<agent>.sh` exists:
+   `cat "<plugin>/scripts/prompts/skeptic.md" <plan.md> | bash "<plugin>/scripts/agents/<agent>.sh" <model> > <out.md>`
+3. Else start a one-shot worker with the runtime adapter, with the prompt and the plan in one brief.
+4. If no other model family is available, use a subagent on another model of your own family, and say that the Skeptic is weaker this time.
 
 Expect 1–5 minutes and one request.
 

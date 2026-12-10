@@ -1,4 +1,4 @@
-# Ghosquad: <project>
+# Repo: <repo>
 
 ## Stack
 - <languages, frameworks, app type>
@@ -17,6 +17,3 @@
 
 ## Dangerous areas
 - <for example: launching executables, file paths from user data, network, auth>
-
-## Models and log
-Personal, not in git: `.claude/ghosquad.local.md`.

@@ -1,6 +1,7 @@
 ---
 name: builder-brief
 description: "Write a complete brief for a Ghosquad builder, and define the report the builder sends back. Used by the Leader before worker-start."
+user-invocable: false
 ---
 
 # Builder brief
@@ -17,7 +18,7 @@ so a new developer could do the task from the brief alone.
 <what the user can do after this change, 1–3 sentences>
 
 ## Context
-- Repo: <name>. Stack: <from .claude/ghosquad.md>.
+- Repo: <name>. Stack: <from <dir>/.ghosquad/repos/<repo>.md>.
 - Read first: <files>
 - Do not touch: <files or areas>
 
@@ -27,15 +28,14 @@ so a new developer could do the task from the brief alone.
 - Tests pass: `<test command>`
 
 ## Rules
-- Branch: `<feat|fix|chore>/<name>` (release branches are `release/vX.Y.Z`). Small commits with clear messages.
+- Branch: `<from the profile branch pattern>`. Small commits with clear messages.
 - Comments: max 2 short sentences, say why, not what.
 - UI: use only the spacing tokens and components in <design file>. No free padding values.
 - Do not push. Do not merge. Do not change other branches.
 - If the brief is wrong or unclear, stop and report BLOCKED with the question.
 
 ## Report
-When done, send the report below with:
-`orca orchestration send --type worker_done --subject "<title>" --body-file <report.md>`
+When done, send the report below with the "Report" line of the runtime adapter.
 ```
 
 ## Report format (builder fills it)
@@ -59,5 +59,5 @@ Status: PASS | ISSUES | BLOCKED
 ## Check before sending
 
 - Done conditions are observable, not "code compiles".
-- Dangerous areas from `.claude/ghosquad.md` that this task touches are named in Context.
+- Dangerous areas from the repo facts file that this task touches are named in Context.
 - No secrets or personal paths in the brief.

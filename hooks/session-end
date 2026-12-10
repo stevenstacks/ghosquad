@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Queues this session for backup when the profile scope counts it.
+[ -n "${GHOSQUAD_WORKER:-}" ] && exit 0
+GQ_ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+. "$GQ_ROOT/scripts/lib/all.sh"
+input=$(cat)
+cwd=$(to_posix "$(printf '%s' "$input" | json_get cwd)")
+sid=$(printf '%s' "$input" | json_get session_id)
+tp=$(to_posix "$(printf '%s' "$input" | json_get transcript_path)")
+prof=$(gq_find_profile "${cwd:-$PWD}") || exit 0
+mem=$(gq_memory_dir "$prof") || exit 0
+[ -d "$mem" ] || exit 0
+gq_writer_off "$prof" && exit 0
+gq_session_counts "$(gq_get "$prof" backup || echo ghosquad)" "$tp" || exit 0
+gq_memory_init "$mem"
+gq_enqueue "$mem" "$sid" "$tp"
+exit 0

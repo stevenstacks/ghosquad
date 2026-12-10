@@ -1,0 +1,87 @@
+gq_find_profile() {
+  _d=$(to_posix "${1:-$PWD}")
+  while :; do
+    [ -f "$_d/.ghosquad/profile.md" ] && { printf '%s\n' "$_d/.ghosquad/profile.md"; return 0; }
+    _p=$(dirname "$_d"); [ "$_p" = "$_d" ] && return 1; _d=$_p
+  done
+}
+
+gq_v1_config() {
+  _r=$(git -C "$(to_posix "$1")" rev-parse --show-toplevel 2>/dev/null) || return 1
+  [ -f "$_r/.claude/ghosquad.md" ] && printf '%s\n' "$_r/.claude/ghosquad.md"
+}
+
+gq_get() {
+  awk -v k="$2" '
+    { sub(/\r$/, "") }
+    NR == 1 && $0 != "---" { exit }
+    NR > 1 && $0 == "---" { exit }
+    NR > 1 {
+      i = index($0, ":"); if (i == 0) next
+      if (substr($0, 1, i - 1) != k) next
+      v = substr($0, i + 1)
+      sub(/[[:space:]]+#.*$/, "", v); sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+$/, "", v)
+      if (v ~ /^".*"$/) v = substr(v, 2, length(v) - 2)
+      print v; found = 1; exit
+    }
+    END { exit !found }' "$1"
+}
+
+gq_schema_file() { printf '%s\n' "$GQ_ROOT/templates/schema.md"; }
+gq_schema_version() { sed -n 's/^schema: *//p' "$(gq_schema_file)" | head -1; }
+
+# Prints "key|values|when" for each key.
+gq_schema_keys() {
+  awk -F'|' '
+    /^## Keys/ { s = 1; next } /^## / { s = 0 }
+    s && NF >= 8 {
+      for (i = 2; i <= 7; i++) gsub(/^[ \t]+|[ \t]+$/, "", $i)
+      if ($2 == "key" || $2 ~ /^-+$/) next
+      print $2 "|" $4 "|" $5
+    }' "$(gq_schema_file)"
+}
+
+gq_schema_roles() {
+  awk -F'|' '
+    /^## Roles/ { s = 1; next } /^## / { s = 0 }
+    s && NF >= 6 {
+      gsub(/^[ \t]+|[ \t]+$/, "", $2)
+      if ($2 == "role" || $2 ~ /^-+$/) next
+      print $2
+    }' "$(gq_schema_file)"
+}
+
+# Prints "state agent model" for one role in models.md.
+gq_role_row() {
+  awk -F'|' -v r="$2" '
+    { sub(/\r$/, "") }
+    NF >= 6 {
+      for (i = 2; i <= 5; i++) gsub(/^[ \t]+|[ \t]+$/, "", $i)
+      if ($2 == r) { print $3 " " $4 " " $5; f = 1; exit }
+    }
+    END { exit !f }' "$1"
+}
+
+# gq_role_set <models.md> <role> <on|off> [agent model]
+gq_role_set() {
+  [ "$2" = leader ] && [ "$3" = off ] && { echo "The Leader cannot be off." >&2; return 1; }
+  gq_role_row "$1" "$2" >/dev/null || { echo "Unknown role: $2" >&2; return 1; }
+  _t="$1.tmp.$$"
+  awk -F'|' -v OFS='|' -v r="$2" -v s="$3" -v a="${4:-}" -v m="${5:-}" '
+    { x = $2; gsub(/^[ \t]+|[ \t]+$/, "", x) }
+    NF >= 6 && x == r { $3 = " " s " "; if (a != "") { $4 = " " a " "; $5 = " " m " " } }
+    { print }' "$1" > "$_t" && mv "$_t" "$1"
+}
+
+# Adds rows for schema roles that models.md does not have yet.
+gq_role_add_missing() {
+  for _r in $(gq_schema_roles); do
+    gq_role_row "$1" "$_r" >/dev/null && continue
+    _t="$1.tmp.$$"
+    awk -v row="| $_r | on | - | - |" '
+      { lines[NR] = $0 }
+      /^## Roles/ { inr = 1 } /^## Log/ { inr = 0 }
+      inr && /^\| [a-z]+ \|/ && $2 != "role" { last = NR }
+      END { for (i = 1; i <= NR; i++) { print lines[i]; if (i == last) print row } }' "$1" > "$_t" && mv "$_t" "$1"
+  done
+}

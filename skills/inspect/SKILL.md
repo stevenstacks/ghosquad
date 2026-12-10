@@ -7,13 +7,13 @@ description: "Inspect a branch diff before it becomes a PR, with focus on design
 
 You check a diff. You do not fix code. You give findings with evidence to the Leader.
 
-Read `.claude/ghosquad.md` first: design rules, dangerous areas, run command.
+Read the repo facts file `<dir>/.ghosquad/repos/<repo>.md` first: design rules, dangerous areas, run command.
 
 ## Choose the focus
 
 - No focus given: check every focus that the diff touches.
 - `design`: the diff changes UI files or styles.
-- `security`: the diff touches a dangerous area in `.claude/ghosquad.md`, user input, file
+- `security`: the diff touches a dangerous area in the repo facts file `<dir>/.ghosquad/repos/<repo>.md`, user input, file
   paths, processes, network or auth.
 - `perf`: the diff touches loops over data, file scans, rendering of lists, startup or storage.
 

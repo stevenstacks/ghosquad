@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# "G," or "Squad," at the start of a prompt: use the router.
+[ -n "${GHOSQUAD_WORKER:-}" ] && exit 0
+GQ_ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+. "$GQ_ROOT/scripts/lib/core.sh"
+prompt=$(cat | json_get prompt)
+if printf '%s' "$prompt" | grep -Eiq '^[[:space:]]*(g|squad)[[:space:]]*[,:]'; then
+  echo "Ghosquad trigger: use the ghosquad router skill for this request."
+fi
+exit 0
