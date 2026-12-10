@@ -14,6 +14,10 @@ case "$cmd" in
   health) out=$(gq_health "${1:-$PWD}"); [ -z "$out" ] && echo "healthy" || { echo "$out"; exit 1; } ;;
   detect) gq_detect ;;
   scan) gq_scan "$@" ;;
+  root) printf '%s\n' "$GQ_ROOT" ;;
+  host) case "${1:-}" in cap) gq_host_cap "$2" "${3:-}" ;; *) gq_host ;; esac ;;
+  session-id) gq_session_id ;;
+  skill) gq_skill_ref "$1" ;;
   schema) case "${1:-keys}" in keys) gq_schema_keys ;; roles) gq_schema_roles ;; version) gq_schema_version ;; esac ;;
   role)
     p=$(need_profile) || exit 1; m="$(dirname "$p")/models.md"
