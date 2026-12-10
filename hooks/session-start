@@ -31,7 +31,7 @@ tp=$(to_posix "$(printf '%s' "$input" | json_get transcript_path)")
 if prof=$(gq_find_profile "$cwd") && mem=$(gq_memory_dir "$prof") && [ -d "$mem" ]; then
   gq_memory_init "$mem"
   mode=$(gq_get "$prof" backup || echo ghosquad)
-  if [ "$mode" != manual ] && [ -n "$tp" ] && [ -d "$(dirname "$tp")" ]; then
+  if [ "$mode" != manual ] && ! gq_writer_off "$prof" && [ -n "$tp" ] && [ -d "$(dirname "$tp")" ]; then
     gq_catch_up "$mem" "$mode" "$(dirname "$tp")" "$sid"
   fi
   if [ -s "$mem/.queue" ] && [ -z "${GHOSQUAD_NO_WORKER:-}" ]; then

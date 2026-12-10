@@ -76,3 +76,16 @@ test_catch_up_is_fast_with_many_known_sessions() {
   [ "$SECONDS" -lt 3 ] || { echo "FAIL: catch_up took ${SECONDS}s"; fail=1; }
   assert_eq "$(wc -l < "$d/mem/.skipped" | tr -d ' ')" "500" "no dupes"
 }
+test_end_skips_when_writer_off() {
+  d=$(mem_profile); gq_role_set "$d/.ghosquad/models.md" writer off
+  t="$d/s7.jsonl"; echo '{"input":{"skill":"ghosquad:lead"}}' > "$t"
+  hook session-end "{\"session_id\":\"s7\",\"transcript_path\":\"$t\",\"cwd\":\"$d\"}"
+  assert_eq "$(cat "$d/mem/.queue")" "" "not queued"
+}
+test_start_catch_up_skips_when_writer_off() {
+  d=$(mem_profile); gq_role_set "$d/.ghosquad/models.md" writer off; mkdir "$d/t"; touch -t 202001010000 "$d/mem/.since"
+  echo '{"input":{"skill":"ghosquad:lead"}}' > "$d/t/old.jsonl"; touch -t 202501010000 "$d/t/old.jsonl"
+  echo '{}' > "$d/t/now.jsonl"
+  GHOSQUAD_NO_WORKER=1 hook session-start "{\"session_id\":\"now\",\"transcript_path\":\"$d/t/now.jsonl\",\"cwd\":\"$d\"}" >/dev/null
+  assert_eq "$(cat "$d/mem/.queue")" "" "not queued"
+}

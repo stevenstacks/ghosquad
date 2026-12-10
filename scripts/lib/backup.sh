@@ -113,3 +113,9 @@ gq_mark_done() {
   gq_is_done "$1" "$2" || printf '%s\t-\n' "$2" >> "$1/.done"
   awk -F'\t' -v id="$2" '$1 != id' "$1/.queue" > "$1/.queue.tmp" && mv "$1/.queue.tmp" "$1/.queue"
 }
+
+# gq_writer_off <profile.md>: true when the writer role is off.
+gq_writer_off() {
+  _r=$(gq_role_row "$(dirname "$1")/models.md" writer) || return 1
+  [ "${_r%% *}" = off ]
+}
