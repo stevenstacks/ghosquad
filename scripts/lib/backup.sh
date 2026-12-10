@@ -37,9 +37,36 @@ gq_drop_code() {
   sed -E 's/```([^`]{200}){2}[^`]*```/[code removed]/g'
 }
 
+# One line per message: USER: or ASSISTANT: plus the text.
+gq_extract_messages() {
+  awk '
+    function grab(line, pat, plen,   r) {
+      r = ""
+      while (match(line, pat)) {
+        r = r (r == "" ? "" : " ") substr(line, RSTART + plen + 1, RLENGTH - plen - 2)
+        line = substr(line, RSTART + RLENGTH)
+      }
+      return r
+    }
+    /"isMeta":true/ { next }
+    {
+      s = "\"([^\"\\\\]|\\\\.)*\""
+      if ($0 ~ /"type":"assistant"/) { role = "ASSISTANT"; t = grab($0, "\"text\":" s, 7) }
+      else { role = "USER"; t = grab($0, "\"content\":" s, 10); if (t == "") t = grab($0, "\"text\":" s, 7) }
+      if (t != "") print role ": " t
+    }'
+}
+
 gq_transcript_text() {
+  _tmp=$(mktemp 2>/dev/null || mktemp -t gq)
   grep -E '"type":"(user|assistant)"' "$1" | grep -vE '"type":"tool_(use|result)"' \
-    | gq_drop_code | gq_redact | cut -c1-2000 | tail -c 200000
+    | gq_extract_messages | gq_drop_code | gq_redact | cut -c1-4000 > "$_tmp"
+  if [ "$(wc -c < "$_tmp")" -gt 120000 ]; then
+    head -c 20000 "$_tmp"; printf '\n[middle removed]\n'; tail -c 100000 "$_tmp"
+  else
+    cat "$_tmp"
+  fi
+  rm -f "$_tmp"
 }
 
 gq_write_summary() {

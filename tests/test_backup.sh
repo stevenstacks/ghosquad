@@ -87,3 +87,26 @@ test_transcript_text_keeps_short_code_fence() {
   printf '{"type":"assistant","message":{"content":[{"type":"text","text":"run ```ls -la``` ok"}]}}\n' > "$f"
   assert_contains "$(gq_transcript_text "$f")" "ls -la" "short kept"
 }
+test_transcript_text_extracts_messages_and_limits() {
+  f="$(mk_tmp)/s.jsonl"
+  {
+    echo '{"type":"summary","summary":"meta line"}'
+    echo '{"type":"user","isMeta":true,"message":{"role":"user","content":"META-NOISE"}}'
+    echo '{"type":"user","message":{"role":"user","content":"HEADMARK say \"hi\""}}'
+    echo '{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"SECRET-THOUGHT"},{"type":"text","text":"first answer"}]}}'
+    i=0; while [ $i -lt 400 ]; do
+      printf '{"type":"user","message":{"role":"user","content":"MIDDLE%d %s"}}\n' "$i" "$(awk 'BEGIN{for(j=0;j<60;j++) printf "word "}')"; i=$((i+1))
+    done
+    echo '{"type":"assistant","message":{"content":[{"type":"text","text":"TAILMARK final"}]}}'
+  } > "$f"
+  t=$(gq_transcript_text "$f")
+  assert_contains "$t" "USER: HEADMARK" "user prefix"
+  assert_contains "$t" "ASSISTANT: first answer" "assistant prefix"
+  assert_contains "$t" "TAILMARK" "tail kept"
+  assert_not_contains "$t" "SECRET-THOUGHT" "thinking dropped"
+  assert_not_contains "$t" "META-NOISE" "meta dropped"
+  assert_not_contains "$t" "meta line" "summary dropped"
+  assert_not_contains "$t" "MIDDLE80 " "middle cut"
+  assert_contains "$t" "MIDDLE399" "recent kept"
+  [ "${#t}" -le 121000 ] || { echo "FAIL: too long ${#t}"; fail=1; }
+}
