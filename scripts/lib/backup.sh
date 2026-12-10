@@ -64,13 +64,15 @@ gq_vault_reminder() {
 
 # gq_catch_up <mem> <mode> <transcript dir> <current session id>
 gq_catch_up() {
-  cut -f1 "$1/.done" "$1/.queue" "$1/.skipped" > "$1/.known.tmp"
+  _l="$1/.new.tmp"
   # Skip sessions active in the last 10 minutes.
-  find "$3" -maxdepth 1 -name '*.jsonl' -newer "$1/.since" -mmin +10 2>/dev/null | while IFS= read -r _f; do
-    _s=$(basename "$_f" .jsonl)
-    [ "$_s" = "$4" ] && continue
-    grep -qxF "$_s" "$1/.known.tmp" && continue
+  find "$3" -maxdepth 1 -name '*.jsonl' -newer "$1/.since" -mmin +10 > "$_l" 2>/dev/null
+  awk -F'\t' -v cur="$4" -v list="$_l" '
+    FILENAME != list { k[$1] = 1; next }
+    { n = split($0, p, "/"); id = p[n]; sub(/\.jsonl$/, "", id); if (id != cur && !(id in k)) print }
+  ' "$1/.done" "$1/.queue" "$1/.skipped" "$_l" | while IFS= read -r _f; do
+    _s=${_f##*/}; _s=${_s%.jsonl}
     if gq_session_counts "$2" "$_f"; then gq_enqueue "$1" "$_s" "$_f"; else printf '%s\n' "$_s" >> "$1/.skipped"; fi
   done
-  rm -f "$1/.known.tmp"
+  rm -f "$_l"
 }

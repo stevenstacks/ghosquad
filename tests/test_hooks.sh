@@ -67,3 +67,12 @@ test_run_hook_windows_part_looks_for_user_git_and_skips_wsl() {
   assert_contains "$t" 'LOCALAPPDATA%\Programs\Git\bin\bash.exe' "user git"
   assert_contains "$t" 'System32' "skip wsl"
 }
+test_catch_up_is_fast_with_many_known_sessions() {
+  d=$(mem_profile); mkdir "$d/t"; touch -t 202001010000 "$d/mem/.since"
+  i=0; while [ $i -lt 500 ]; do
+    echo '{}' > "$d/t/s$i.jsonl"; touch -t 202501010000 "$d/t/s$i.jsonl"; echo "s$i" >> "$d/mem/.skipped"; i=$((i+1))
+  done
+  SECONDS=0; gq_catch_up "$d/mem" ghosquad "$d/t" cur
+  [ "$SECONDS" -lt 3 ] || { echo "FAIL: catch_up took ${SECONDS}s"; fail=1; }
+  assert_eq "$(wc -l < "$d/mem/.skipped" | tr -d ' ')" "500" "no dupes"
+}
