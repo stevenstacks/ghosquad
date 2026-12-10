@@ -4,10 +4,10 @@ healthy_dir() {
   d=$(mk_tmp); mkdir -p "$d/.ghosquad" "$d/mem"
   sed -e "s#<memory path>#$d/mem#" -e 's/^runtime: .*/runtime: plain/' "$GQ_ROOT/templates/profile.solo.md" > "$d/.ghosquad/profile.md"
   sed -e 's/| on | - | - |/| on | sh | model-x |/' "$GQ_ROOT/templates/models.md" > "$d/.ghosquad/models.md"
-  mkdir -p "$d/agents"; touch "$d/agents/sh.sh"
+  mkdir -p "$d/hosts/sh"; touch "$d/hosts/sh/agent.sh"
   printf '%s\n' "$d"
 }
-health() { GQ_AGENTS_DIR="$1/agents" gq_health "$1"; }
+health() { GQ_HOSTS_DIR="$1/hosts" gq_health "$1"; }
 
 test_health_ok() { d=$(healthy_dir); assert_eq "$(health "$d")" "" "ok"; }
 test_health_no_profile_silent() { d=$(mk_tmp); assert_eq "$(health "$d")" "" "none"; }

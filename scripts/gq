@@ -18,6 +18,7 @@ case "$cmd" in
   host) case "${1:-}" in cap) gq_host_cap "$2" "${3:-}" ;; *) gq_host ;; esac ;;
   session-id) gq_session_id ;;
   skill) gq_skill_ref "$1" ;;
+  agent-run) r=$(gq_agent_runner "$1"); [ -f "$r" ] || { echo "No one-shot runner for agent $1" >&2; exit 1; }; bash "$r" "$2" ;;
   schema) case "${1:-keys}" in keys) gq_schema_keys ;; roles) gq_schema_roles ;; version) gq_schema_version ;; esac ;;
   role)
     p=$(need_profile) || exit 1; m="$(dirname "$p")/models.md"

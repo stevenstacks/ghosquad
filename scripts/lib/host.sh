@@ -34,3 +34,7 @@ gq_session_id() {
 }
 
 gq_skill_ref() { _r=$(gq_host_cap skill_ref) || _r='ghosquad-{name}'; printf '%s\n' "$_r" | sed "s/{name}/$1/"; }
+
+# Old models.md rows say claude; the host is claude-code.
+gq_agent_host() { [ "$1" = claude ] && echo claude-code || printf '%s\n' "$1"; }
+gq_agent_runner() { printf '%s/%s/agent.sh\n' "$(gq_hosts_dir)" "$(gq_agent_host "$1")"; }

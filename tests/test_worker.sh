@@ -1,16 +1,16 @@
 setup_worker() {
-  d=$(mk_tmp); mkdir -p "$d/.ghosquad" "$d/agents"
+  d=$(mk_tmp); mkdir -p "$d/.ghosquad" "$d/hosts/fake"
   m="$d/mem"; . "$GQ_ROOT/scripts/lib/all.sh"; gq_memory_init "$m"
   sed "s#<memory path>#$m#" "$GQ_ROOT/templates/profile.solo.md" > "$d/.ghosquad/profile.md"
   sed 's/| writer | on | - | - |/| writer | on | fake | model-x |/' "$GQ_ROOT/templates/models.md" > "$d/.ghosquad/models.md"
-  printf '#!/usr/bin/env bash\ncat >/dev/null\nprintf "LOG:\\n- Did work.\\nDECISIONS:\\n- none\\nLESSONS:\\n- none\\n"\n' > "$d/agents/fake.sh"
+  printf '#!/usr/bin/env bash\ncat >/dev/null\nprintf "LOG:\\n- Did work.\\nDECISIONS:\\n- none\\nLESSONS:\\n- none\\n"\n' > "$d/hosts/fake/agent.sh"
   echo '{"type":"user","message":{"content":"hi"}}' > "$d/s1.jsonl"
   printf 's1\t%s\n' "$d/s1.jsonl" > "$m/.queue"
   printf '%s\n' "$d"
 }
 test_worker_summarizes_queue() {
   d=$(setup_worker)
-  GQ_AGENTS_DIR="$d/agents" bash "$GQ_ROOT/scripts/backup-worker.sh" "$d/mem" "$d/.ghosquad/profile.md"
+  GQ_HOSTS_DIR="$d/hosts" bash "$GQ_ROOT/scripts/backup-worker.sh" "$d/mem" "$d/.ghosquad/profile.md"
   assert_contains "$(cat "$d/mem/log/"*.md)" "Did work." "log"
   assert_contains "$(cat "$d/mem/.done")" "s1" "done"
   assert_eq "$(cat "$d/mem/.queue")" "" "queue empty"
@@ -18,13 +18,13 @@ test_worker_summarizes_queue() {
 }
 test_worker_lock_blocks_second() {
   d=$(setup_worker); mkdir "$d/mem/.lock"
-  GQ_AGENTS_DIR="$d/agents" bash "$GQ_ROOT/scripts/backup-worker.sh" "$d/mem" "$d/.ghosquad/profile.md"
+  GQ_HOSTS_DIR="$d/hosts" bash "$GQ_ROOT/scripts/backup-worker.sh" "$d/mem" "$d/.ghosquad/profile.md"
   assert_contains "$(cat "$d/mem/.queue")" "s1" "still queued"
 }
 . "$GQ_ROOT/scripts/lib/all.sh"
-run_worker() { GQ_AGENTS_DIR="$1/agents" bash "$GQ_ROOT/scripts/backup-worker.sh" "$1/mem" "$1/.ghosquad/profile.md"; }
+run_worker() { GQ_HOSTS_DIR="$1/hosts" bash "$GQ_ROOT/scripts/backup-worker.sh" "$1/mem" "$1/.ghosquad/profile.md"; }
 test_worker_skips_after_three_failures() {
-  d=$(setup_worker); printf '#!/usr/bin/env bash\ncat >/dev/null\nexit 1\n' > "$d/agents/fake.sh"
+  d=$(setup_worker); printf '#!/usr/bin/env bash\ncat >/dev/null\nexit 1\n' > "$d/hosts/fake/agent.sh"
   run_worker "$d"
   assert_eq "$(gq_state_get "$d/mem/.state" attempts_s1)" "1" "attempt 1"
   assert_contains "$(cat "$d/mem/.queue")" "s1" "still queued"
@@ -36,7 +36,7 @@ test_worker_skips_after_three_failures() {
 }
 test_worker_keeps_foreign_lock() {
   d=$(setup_worker)
-  printf '#!/usr/bin/env bash\ncat >/dev/null\necho 1 > "%s/mem/.lock/pid"\nexit 1\n' "$d" > "$d/agents/fake.sh"
+  printf '#!/usr/bin/env bash\ncat >/dev/null\necho 1 > "%s/mem/.lock/pid"\nexit 1\n' "$d" > "$d/hosts/fake/agent.sh"
   run_worker "$d"
   assert_ok test -d "$d/mem/.lock"
 }

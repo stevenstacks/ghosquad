@@ -5,7 +5,7 @@ export GHOSQUAD_WORKER=1
 GQ_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$GQ_ROOT/scripts/lib/all.sh"
 mem=$1; prof=$2
-agents="${GQ_AGENTS_DIR:-$GQ_ROOT/scripts/agents}"
+
 
 if ! mkdir "$mem/.lock" 2>/dev/null; then
   [ -n "$(find "$mem/.lock" -maxdepth 0 -mmin +30 2>/dev/null)" ] || exit 0
@@ -17,7 +17,7 @@ trap '[ "$(cat "$mem/.lock/pid" 2>/dev/null)" = "$$" ] && rm -rf "$mem/.lock"' E
 row=$(gq_role_row "$(dirname "$prof")/models.md" writer) || exit 0
 set -- $row
 [ "$1" = on ] || exit 0
-runner="$agents/$2.sh"; model=$3
+runner=$(gq_agent_runner "$2"); model=$3
 [ -f "$runner" ] || exit 0
 
 run_agent() {

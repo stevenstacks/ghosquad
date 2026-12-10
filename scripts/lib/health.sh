@@ -42,7 +42,7 @@ EOT
     [ "$1" = on ] || continue
     { [ "$2" = - ] || [ "$3" = - ]; } && { echo "role $_r has no model"; continue; }
     command -v "$2" >/dev/null 2>&1 || echo "role $_r: agent $2 is not installed"
-    [ "$_r" = writer ] && [ ! -f "${GQ_AGENTS_DIR:-$GQ_ROOT/scripts/agents}/$2.sh" ] && echo "role writer: agent $2 cannot run background summaries (supported: claude, opencode)"
+    [ "$_r" = writer ] && [ ! -f "$(gq_agent_runner "$2")" ] && echo "role writer: agent $2 has no one-shot runner"
   done
   return 0
 }
