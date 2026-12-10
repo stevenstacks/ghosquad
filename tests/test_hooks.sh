@@ -54,3 +54,11 @@ test_prompt_g_comma_triggers() { assert_contains "$(hook prompt-submit '{"prompt
 test_prompt_squad_colon_triggers() { assert_contains "$(hook prompt-submit '{"prompt":"  squad: fix it"}')" "router" "squad"; }
 test_prompt_go_does_not_trigger() { assert_eq "$(hook prompt-submit '{"prompt":"Go to the file"}')" "" "go"; }
 test_prompt_g_string_does_not_trigger() { assert_eq "$(hook prompt-submit '{"prompt":"G string test"}')" "" "gstring"; }
+
+test_run_hook_works_with_posix_sh() {
+  for s in sh dash; do
+    command -v "$s" >/dev/null 2>&1 || continue
+    out=$(printf '{"prompt":"G, hi"}' | CLAUDE_PLUGIN_ROOT="$GQ_ROOT" "$s" "$GQ_ROOT/hooks/run-hook.cmd" prompt-submit 2>&1)
+    assert_contains "$out" "router" "run-hook via $s"
+  done
+}

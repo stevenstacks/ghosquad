@@ -14,4 +14,4 @@ if %ERRORLEVEL% equ 0 (
 )
 exit /b 0
 CMDBLOCK
-exec bash "$(cd "$(dirname "$0")" && pwd)/$1" "${@:2}"
+name=$1; shift; exec bash "$(cd "$(dirname "$0")" && pwd)/$name" "$@"
