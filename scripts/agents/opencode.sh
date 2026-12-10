@@ -9,6 +9,6 @@ fi
 [ -n "$oc" ] || { echo "ERROR: opencode not found" >&2; exit 1; }
 tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
 cat > "$tmp"
-out=$(GHOSQUAD_WORKER=1 "$oc" run --archived --title "ghosquad" -m "$model" -f "$tmp" "Follow the instructions in the attached file." < /dev/null)
+out=$(cd "${TMPDIR:-/tmp}" && GHOSQUAD_WORKER=1 "$oc" run --archived --agent plan --title "ghosquad" -m "$model" -f "$tmp" "Follow the instructions in the attached file." < /dev/null)
 [ -n "$out" ] || { echo "ERROR: empty answer" >&2; exit 1; }
-printf '%s\n' "$out"
+printf '%s\n' "$out" | tr -d '\033' | sed -e 's/^\[[0-9;]*m//' | grep -v '^> [a-z]* · '
