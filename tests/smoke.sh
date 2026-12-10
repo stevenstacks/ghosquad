@@ -1,16 +1,29 @@
 #!/usr/bin/env bash
 # Mock run with real agents. Run before you merge a big PR. It costs a few small requests per role.
-# Usage: bash tests/smoke.sh [--models <models.md>] [--hosts claude-code,opencode] [--leaders-only] [--keep]
+# Usage: bash tests/smoke.sh [--models <models.md>] [--hosts claude-code,opencode] [--leaders-only] [--keep] [--herdr]
+# --herdr runs it in a herdr terminal you can watch, and removes that terminal when done.
 set -u
 GQ_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$GQ_ROOT/scripts/lib/all.sh"
 
-models=; hosts=claude-code,opencode; keep=; lonly=
+models=; hosts=claude-code,opencode; keep=; lonly=; herdr=
+args=; for a in "$@"; do [ "$a" = --herdr ] || args="$args '$a'"; done
 while [ $# -gt 0 ]; do case "$1" in
   --models) models=$2; shift ;; --hosts) hosts=$2; shift ;; --keep) keep=1 ;; --leaders-only) lonly=1 ;;
+  --herdr) herdr=1 ;;
   *) echo "Unknown option: $1" >&2; exit 2 ;; esac; shift; done
 if [ -z "$models" ]; then p=$(gq_find_profile "$PWD") && models="$(dirname "$p")/models.md"; fi
 [ -f "${models:-}" ] || { echo "No models.md. Run from a folder with a Ghosquad profile, or pass --models." >&2; exit 2; }
+
+if [ -n "$herdr" ] && command -v hc >/dev/null 2>&1; then
+  log=$(mktemp 2>/dev/null || mktemp -t gqsmoke)
+  addr=$(hc run --bg --json --name ghosquad-smoke --cwd "$PWD" bash -c "bash '$0' $args 2>&1 | tee '$log'" | json_get address)
+  [ -n "$addr" ] || { echo "Could not start a herdr terminal." >&2; exit 1; }
+  echo "Watch the herdr terminal ghosquad-smoke ($addr)."
+  until grep -q '^SMOKE \(PASS\|FAIL\)' "$log" 2>/dev/null; do sleep 5; hc ls 2>/dev/null | grep -q "\"$addr\"" || break; done
+  sleep 2; hc kill "$addr" >/dev/null 2>&1; hc rm "$addr" >/dev/null 2>&1
+  sed -n '/^| Step/,$p' "$log"; grep -q '^SMOKE PASS' "$log"; rc=$?; rm -f "$log"; exit $rc
+fi
 
 W=$(mktemp -d 2>/dev/null || mktemp -d -t gqsmoke)
 [ -n "$keep" ] || trap 'git -C "$W/proj/repo-a" worktree prune 2>/dev/null; rm -rf "${W:?}"' EXIT
@@ -23,6 +36,7 @@ sed -e "s#<memory path>#$mem#" -e 's/^runtime: .*/runtime: plain/' "$GQ_ROOT/tem
 cp "$models" "$proj/.ghosquad/models.md"
 gq_role_migrate "$proj/.ghosquad/models.md"
 M="$proj/.ghosquad/models.md"
+
 
 rows=; bad=0
 report() { rows="$rows| $1 | $2 | $3 | $4 |
@@ -48,7 +62,7 @@ brief="$W/brief.md"
 printf '%s\nCommit the change on the current branch with the message "feat: greet by name". Do not change other files.\n' "$TASK" > "$brief"
 git -C "$repo" worktree add -q "$wt" -b smoke/greet
 case "$bagent" in
-  claude-code) ( cd "$wt" && GHOSQUAD_WORKER=1 claude -p --model "$bmodel" --permission-mode acceptEdits \
+  claude-code) ( cd "$wt" && GHOSQUAD_WORKER=1 claude -p --no-session-persistence --model "$bmodel" --permission-mode acceptEdits \
       --allowedTools "Bash(git add:*)" "Bash(git commit:*)" < "$brief" > "$W/builder.log" 2>&1 ) ;;
   opencode) ( cd "$wt" && GHOSQUAD_WORKER=1 opencode run --auto --archived --title ghosquad-smoke -m "$bmodel" "$(cat "$brief")" < /dev/null > "$W/builder.log" 2>&1 ) ;;
   *) echo "builder agent $bagent has no smoke runner" > "$W/builder.log" ;;
@@ -105,7 +119,8 @@ leader_check() {
   h=$1; shift; n=0
   while [ $n -lt 2 ]; do
     n=$((n + 1)); : > "$mem/.used"
-    out=$(cd "$proj" && "$@" < /dev/null 2>&1); printf '%s\n' "$out" > "$W/leader-$h.log"
+    out=$(cd "$proj" && GHOSQUAD_NO_WORKER=1 "$@" < /dev/null 2>&1); printf '%s\n' "$out" > "$W/leader-$h.log"
+    [ "$h" = opencode ] && for s in $(cat "$mem/.used"); do opencode session delete "$s" >/dev/null 2>&1; done
     [ -s "$mem/.used" ] && printf '%s' "$out" | grep -qi greet && { report leader "$h" PASS "hook fired, recall found the writer log (try $n)"; return; }
   done
   if [ ! -s "$mem/.used" ]; then report leader "$h" FAIL "hook did not fire"
@@ -115,7 +130,7 @@ set -- $(role leader); lmodel=$3
 Q="G, what did we do today? Answer in one line."
 case ",$hosts," in *,claude-code,*)
   if command -v claude >/dev/null 2>&1; then
-    leader_check claude-code claude -p --plugin-dir "$GQ_ROOT" --model "$lmodel" --allowedTools "Bash(bash:*),Bash(gq:*),Read,Skill" -- "$Q"
+    leader_check claude-code claude -p --no-session-persistence --plugin-dir "$GQ_ROOT" --model "$lmodel" --allowedTools "Bash(bash:*),Bash(gq:*),Read,Skill" -- "$Q"
   else report leader claude-code SKIP "claude not installed"; fi ;;
 esac
 case ",$hosts," in *,opencode,*)

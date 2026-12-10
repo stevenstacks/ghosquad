@@ -11,4 +11,4 @@ Ghosquad is a generic plugin. Other people install it.
 - Run `bash tests/run.sh` and `bash scripts/check-generic.sh` before every commit.
 - Turn on the commit check once per clone: `git config core.hooksPath .githooks`.
 - Your personal deny list is `~/.config/ghosquad/denylist.txt`. It is never in git.
-- Before you merge a big PR, run `bash tests/smoke.sh` from a folder with a Ghosquad profile. It spawns every role with the real models in `models.md` (a few small requests each). The Tester's verdict decides. Merge only on `SMOKE PASS`.
+- Before you merge a big PR, run `bash tests/smoke.sh --herdr` from a folder with a Ghosquad profile (drop `--herdr` without herdr). It spawns every role with the real models in `models.md` (a few small requests each), then cleans up. The Tester's verdict decides. Merge only on `SMOKE PASS`.

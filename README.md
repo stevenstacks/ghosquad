@@ -190,12 +190,14 @@ git config core.hooksPath .githooks
 It runs `scripts/check-generic.sh`. You can keep a personal deny list at
 `~/.config/ghosquad/denylist.txt`. It is never in git. Run `bash tests/run.sh` before each commit.
 
-Before you merge a big PR, run the mock run: `bash tests/smoke.sh` from a folder with a Ghosquad
+Before you merge a big PR, run the mock run: `bash tests/smoke.sh --herdr` from a folder with a Ghosquad
 profile. It makes a throwaway repo and spawns each role with the agent and model from your
 `models.md`: the Skeptic challenges a tiny plan, a Builder changes and commits a script, the
 Inspector reviews the diff, the Tester decides READY TO MERGE or NOT YET, the Writer saves the
 run to memory, and a Leader on each host (`--hosts claude-code,opencode`) must recall that memory.
-It prints one table and `SMOKE PASS` or `SMOKE FAIL`.
+It prints one table and `SMOKE PASS` or `SMOKE FAIL`. With `--herdr` it runs in a herdr terminal named
+`ghosquad-smoke` that you can watch, and removes that terminal at the end. The run deletes its temp
+repo and keeps no agent sessions.
 
 ## Status
 
