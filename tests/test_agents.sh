@@ -4,6 +4,9 @@ test_claude_wrapper_passes_stdin_and_no_tools() {
   out=$(printf 'hello' | PATH="$d:$PATH" bash "$GQ_ROOT/scripts/agents/claude.sh" model-x)
   assert_contains "$out" "--model model-x" "model"
   assert_contains "$out" "--tools" "no tools"
+  assert_contains "$out" "--strict-mcp-config" "no mcp"
+  assert_contains "$out" "--disable-slash-commands" "no skills"
+  assert_contains "$out" "--setting-sources" "no settings"
   assert_contains "$out" "hello" "stdin"
 }
 test_wrapper_fails_on_empty_answer() {
