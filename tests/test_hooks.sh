@@ -62,3 +62,8 @@ test_run_hook_works_with_posix_sh() {
     assert_contains "$out" "router" "run-hook via $s"
   done
 }
+test_run_hook_windows_part_looks_for_user_git_and_skips_wsl() {
+  t=$(cat "$GQ_ROOT/hooks/run-hook.cmd")
+  assert_contains "$t" 'LOCALAPPDATA%\Programs\Git\bin\bash.exe' "user git"
+  assert_contains "$t" 'System32' "skip wsl"
+}
