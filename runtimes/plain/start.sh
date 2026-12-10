@@ -7,8 +7,9 @@ wt="${GHOSQUAD_WORKTREES:-$HOME/.ghosquad/worktrees}/$(basename "$repo")/$(print
 id="$(date +%Y%m%d%H%M%S)-$$"
 run="$HOME/.ghosquad/runs/$id"; mkdir -p "$run" "$(dirname "$wt")"
 if [ "$reuse" = --reuse ] && [ -d "$wt" ]; then :; else git -C "$repo" worktree add -q "$wt" -b "$branch"; fi
-cp "$brief" "$run/brief.md"
+{ cat "$brief"; printf '\n\nWrite your report to this exact file: %s/report.md\n' "$run"; } > "$run/brief.md"
 ( cd "$wt" && GHOSQUAD_WORKER=1 GHOSQUAD_RUN_DIR="$run" nohup claude -p --model "$model" \
-    --permission-mode acceptEdits --allowedTools "Bash(git add:*)" "Bash(git commit:*)" \
+    --permission-mode acceptEdits --add-dir "$run" \
+    --allowedTools "Bash(git add:*)" "Bash(git commit:*)" ${GHOSQUAD_EXTRA_TOOLS:+"$GHOSQUAD_EXTRA_TOOLS"} \
     < "$run/brief.md" > "$run/log.txt" 2>&1 & )
 printf '%s\n' "$id"

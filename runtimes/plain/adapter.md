@@ -4,8 +4,8 @@ No extra tool. Builders run as background `claude -p` processes. Only the claude
 
 ## start worker
     bash "<plugin>/runtimes/plain/start.sh" <repo> <branch> claude <model> <brief.md>
-It prints a run id. The run folder is `$HOME/.ghosquad/runs/<id>/`. Tell the builder in the brief: "Write your report to `$GHOSQUAD_RUN_DIR/report.md`."
-The builder may edit files and run `git add` and `git commit`. Add the repo's test command to `--allowedTools` in the brief step if the builder must run tests.
+It prints a run id. The run folder is `$HOME/.ghosquad/runs/<id>/`. The script adds the report path to the brief.
+The builder may edit files and run `git add` and `git commit`. To let it run tests, set `GHOSQUAD_EXTRA_TOOLS="Bash(<test command>:*)"` before the start command.
 
 ## wait
 Check every minute in the background until `$HOME/.ghosquad/runs/<id>/report.md` exists. Stop after 15 minutes and read the log.

@@ -25,4 +25,4 @@ For a long file, copy it next to the terminal and send a short line:
     hc read <task id> --lines 200
 
 ## Report
-The builder writes its report to `$HOME/.ghosquad/runs/<task id>/report.md`. Never inside the worktree.
+The builder writes its report to `$HOME/.ghosquad/runs/<repo>-<branch with / as ->/report.md`. Put this absolute path in the brief before `hc run`. Never inside the worktree.
