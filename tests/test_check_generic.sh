@@ -19,3 +19,14 @@ test_allowed_string_passes() {
   d=$(mk_tmp); printf 'acmecorp\n' > "$d/deny"
   assert_ok run_check "$r" "$d/deny"
 }
+test_host_env_name_outside_hosts_fails() { r=$(gen_repo 'run gq mark-done ${CLAUDE_SESSION_ID}'); assert_fails run_check "$r"; }
+test_host_env_name_inside_hosts_passes() {
+  r=$(gen_repo "ok"); mkdir -p "$r/hosts/x"
+  for f in adapter.md install.sh agent.sh transcript.sh; do echo 'PI_SESSION_ID' > "$r/hosts/x/$f"; done
+  git -C "$r" add hosts; assert_ok run_check "$r"
+}
+test_host_folder_missing_part_fails() {
+  r=$(gen_repo "ok"); mkdir -p "$r/hosts/x"; echo a > "$r/hosts/x/adapter.md"; git -C "$r" add hosts
+  assert_fails run_check "$r"
+}
+test_api_key_word_passes() { r=$(gen_repo "set OPENAI_API_KEY first"); assert_ok run_check "$r"; }
