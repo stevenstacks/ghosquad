@@ -14,5 +14,5 @@ You are the Leader in incident mode. Speed matters, but the safety gates stay.
 3. **Cause.** Find the root cause. One sentence with evidence (file:line, log, commit).
 4. **Fix.** The smallest change that removes the cause. Branch `fix/<short-name>` (or the profile pattern).
 5. **Test.** Run the tests. Add one test that fails without the fix when that is fast.
-6. **PR.** Ask before the push. Open the PR the way the profile says. The developer merges.
+6. **PR.** Ask before the push. Open the PR the way the profile says. Follow `merge` in the profile: with `developer`, never merge. If `status_comment` is true, update the Agent Status comment.
 7. **Lesson.** Add one entry to `<memory>/wiki/lessons.md`: date, cause, how to prevent it.

@@ -20,7 +20,7 @@ Never write secrets, tokens, customer data or copied code into memory or the vau
 ## `vault`
 
 1. If the profile `vault` is `off`, say so and stop.
-2. Write one digest note in the vault folder, named `YYYY-MM-DD ghosquad.md`: new decisions, new lessons, and a short summary of the sessions since the last sync (`gq state get last_vault_sync`).
+2. Write one digest note in the vault folder, named `YYYY-MM-DD <profile name>.md` (the `name` key), so profiles that share a vault never collide: new decisions, new lessons, and a short summary of the sessions since the last sync (`gq state get last_vault_sync`).
 3. Use the vault format from the profile Rules body.
 4. Write only inside the vault folder. Never read the vault for recall.
 5. Run `gq vault-synced` and `gq state set last_vault_sync <today>`.

@@ -11,7 +11,7 @@ health() { GQ_AGENTS_DIR="$1/agents" gq_health "$1"; }
 
 test_health_ok() { d=$(healthy_dir); assert_eq "$(health "$d")" "" "ok"; }
 test_health_no_profile_silent() { d=$(mk_tmp); assert_eq "$(health "$d")" "" "none"; }
-test_health_old_schema() { d=$(healthy_dir); sed 's/^schema: 2/schema: 1/' "$d/.ghosquad/profile.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/profile.md"; assert_contains "$(health "$d")" "schema 1" "old"; }
+test_health_old_schema() { d=$(healthy_dir); sed 's/^schema: [0-9]*/schema: 1/' "$d/.ghosquad/profile.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/profile.md"; assert_contains "$(health "$d")" "schema 1" "old"; }
 test_health_missing_key() { d=$(healthy_dir); grep -v '^backup:' "$d/.ghosquad/profile.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/profile.md"; assert_contains "$(health "$d")" "missing setting: backup" "missing"; }
 test_health_bad_value() { d=$(healthy_dir); sed 's/^backup: .*/backup: sometimes/' "$d/.ghosquad/profile.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/profile.md"; assert_contains "$(health "$d")" "backup" "bad"; }
 test_health_conditional_key_skipped() { d=$(healthy_dir); assert_not_contains "$(health "$d")" "ticket_access" "skip"; }
@@ -33,4 +33,10 @@ test_scan_groups_repos() {
 test_health_profile_inside_git_repo() {
   d=$(healthy_dir); git -C "$d" init -q
   assert_contains "$(health "$d")" "profile folder is inside a git repo: " "in repo"
+}
+test_health_team_template_complete() {
+  d=$(healthy_dir)
+  sed -e "s#<memory path>#$d/mem#" -e 's/^runtime: .*/runtime: plain/' "$GQ_ROOT/templates/profile.team.md" > "$d/.ghosquad/profile.md"
+  assert_not_contains "$(health "$d")" "missing setting" "team keys"
+  assert_not_contains "$(health "$d")" "invalid value" "team values"
 }

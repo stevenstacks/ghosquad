@@ -1,5 +1,5 @@
 ---
-schema: 2
+schema: 3
 name: personal
 type: solo
 runtime: plain
@@ -8,7 +8,9 @@ pr_host: github
 pr_create: cli
 branch: "{type}/{name}"
 max_rounds: 2
-approve: [push, merge]
+approve: [push]
+merge: ask
+tester_when: before_merge
 memory: "<memory path>"
 backup: ghosquad
 vault: off

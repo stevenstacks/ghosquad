@@ -53,15 +53,20 @@ For each task: title, goal, files, done condition, dependencies, role and model.
 2. If the diff touches UI, risky areas or hot paths, and the inspector role is on, run the `inspect` skill. If it is off, say so and review alone.
 3. Keep only findings with evidence. Send notes with the adapter `send` action.
 4. Max `max_rounds` fix rounds. Then rewrite the brief, use a stronger model, or do it yourself.
-5. Open the PR: `pr_create: cli` → use the host CLI; `link` → give the compare link and the PR body to copy. Wait for a yes first if `pr` or `push` is in `approve`.
-6. If `status_comment` is true, keep one "agent status" comment on the ticket and update it. Never add a second one.
+5. Open the PR: `pr_create: cli` → open it with the host CLI or a ticket/PR tool from `ticket_access`; `link` → push and give the compare link and the PR body to copy. Wait for a yes first if `pr` or `push` is in `approve`.
+6. Merge: `merge: developer` → never merge, and never offer to. Stop after the PR and tell the developer. `merge: ask` → merge only after the developer says yes.
 
-## 7. Test
+## 7. Status comment
 
-- If the tester role is on: `tester_trigger: pr` → tell the developer to run `/ghosquad:tester <PR>`. `status` → tell them to start it when the ticket reaches that status.
-- If it is off: give a short test list (max 5 steps).
-- `merge` always waits for the developer.
+If `status_comment` is true, keep one "Agent Status" comment on each ticket you work on. Use the `## Ticket status` table in the profile body. Update the same comment at each step (📝 plan ready, ✅ approved, 🔨 building, 🚀 PR open, 🧪 testing, 🎉 QA passed, ⛔ blocked). Never add a second comment.
 
-## 8. Log
+## 8. Test
+
+- Tester off: give a short test list (max 5 steps).
+- `tester_when: before_merge`: tell the developer to run `/ghosquad:tester <PR>` before the merge.
+- `tester_when: after_merge`: after the developer merges and moves the ticket to `qa_status`, set 🧪 and tell them to run `/ghosquad:tester <KEY>`.
+- Ghosquad never merges when `merge: developer`.
+
+## 9. Log
 
 Add one row to the Log in `models.md` for each task. If a mistake repeats, propose a lint rule, test or script.
