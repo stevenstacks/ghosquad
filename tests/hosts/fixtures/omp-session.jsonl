@@ -1,0 +1,4 @@
+{"type":"session","id":"s1","cwd":"/tmp/repo-a"}
+{"type":"message","message":{"role":"user","content":[{"type":"text","text":"Fix the login bug."}]}}
+{"type":"message","message":{"role":"assistant","content":[{"type":"thinking","thinking":"Hidden reasoning."},{"type":"text","text":"The fix is ready."}]}}
+{"type":"message","message":{"role":"toolResult","content":[{"type":"text","text":"tool output"}]}}

@@ -1,6 +1,7 @@
 setup_worker() {
   d=$(mk_tmp); mkdir -p "$d/.ghosquad" "$d/hosts/fake"
   m="$d/mem"; . "$GQ_ROOT/scripts/lib/all.sh"; gq_memory_init "$m"
+  for h in claude-code opencode; do mkdir -p "$d/hosts/$h"; cp "$GQ_ROOT/hosts/$h/transcript.sh" "$d/hosts/$h/"; done
   sed "s#<memory path>#$m#" "$GQ_ROOT/templates/profile.solo.md" > "$d/.ghosquad/profile.md"
   sed 's/| writer | on | - | - |/| writer | on | fake | model-x |/' "$GQ_ROOT/templates/models.md" > "$d/.ghosquad/models.md"
   printf '#!/usr/bin/env bash\ncat >/dev/null\nprintf "LOG:\\n- Did work.\\nDECISIONS:\\n- none\\nLESSONS:\\n- none\\n"\n' > "$d/hosts/fake/agent.sh"
@@ -52,4 +53,16 @@ test_worker_uses_timeout_when_present() {
   PATH="$d/bin:$PATH" run_worker "$d"
   assert_contains "$(cat "$d/targs")" "300" "timeout 300"
   assert_contains "$(cat "$d/mem/.done")" "s1" "still done"
+}
+test_worker_records_reader_error() {
+  d=$(setup_worker); printf 's2\t/nonexistent.jsonl\tclaude-code\n' > "$d/mem/.queue"
+  run_worker "$d"
+  assert_contains "$(gq_state_get "$d/mem/.state" backup_error)" "claude-code: transcript not found" "error"
+  assert_contains "$(cat "$d/mem/.skipped")" "s2" "skipped"
+}
+test_worker_reads_opencode_queue_line() {
+  d=$(setup_worker); mkdir -p "$d/hosts/opencode"; cp "$GQ_ROOT/hosts/opencode/transcript.sh" "$d/hosts/opencode/"
+  printf 's3\t%s\topencode\n' "$GQ_ROOT/tests/hosts/fixtures/opencode-export.json" > "$d/mem/.queue"
+  run_worker "$d"
+  assert_contains "$(cat "$d/mem/.done")" "s3" "done"
 }

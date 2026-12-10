@@ -26,11 +26,15 @@ run_agent() {
 
 gq_memory_init "$mem"
 tab=$(printf '\t')
-while IFS="$tab" read -r sid tp; do
+while IFS="$tab" read -r sid tp host; do
   [ -n "$sid" ] || continue
   gq_is_done "$mem" "$sid" && continue
-  [ -f "$tp" ] || continue
-  out=$( { cat "$GQ_ROOT/scripts/prompts/writer-summary.md"; gq_transcript_text "$tp"; } \
+  host=${host:-claude-code}
+  if ! text=$(gq_transcript_text "$tp" "$host" 2>"$mem/.err"); then
+    gq_state_set "$mem/.state" backup_error "$host: $(head -1 "$mem/.err")"
+    printf '%s\n' "$sid" >> "$mem/.skipped"; continue
+  fi
+  out=$( { cat "$GQ_ROOT/scripts/prompts/writer-summary.md"; printf '%s\n' "$text"; } \
     | ( cd "${TMPDIR:-/tmp}" && run_agent ) ) && gq_write_summary "$mem" "$sid" "$out" && {
     printf '%s\t%s\n' "$sid" "$tp" >> "$mem/.done"
     gq_backup_counted "$mem"
@@ -43,3 +47,4 @@ done < "$mem/.queue"
 
 awk -F'\t' -v q="$mem/.queue" 'FILENAME != q { d[$1] = 1; next } !($1 in d)' "$mem/.done" "$mem/.skipped" "$mem/.queue" > "$mem/.queue.tmp" \
   && mv "$mem/.queue.tmp" "$mem/.queue"
+rm -f "$mem/.err"
