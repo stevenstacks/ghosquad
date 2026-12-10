@@ -15,6 +15,7 @@ description: "Set up Ghosquad: choose team, solo or both, describe the workflow,
 - **Never write "I" or "you" for the agent.** Write "Ghosquad" for the agent and "you" for the developer.
 - **Each option says what happens**, in order, in 1–2 short lines: who does what, and when. Not only a label.
 - Explain every emoji, status or term inside the question.
+- **Tables never go inside a question.** The question dialog shows plain text, so a table there loses its columns. Print the table as a markdown table in your reply first. Then ask a short question that points to it ("See the table above."). Keep each option description to one line.
 - Always mark one option as the default with "(Recommended)".
 - Every feature question has a "not used" answer (`none`, `off`, `manual`). Write that answer as a value. Never leave the key out.
 - Detect first, then ask for a yes. Run a tool's own command only if `gq detect` lists the tool.
@@ -62,10 +63,11 @@ Options: "Agree (Recommended)" or "Adjust: type what to change". Turn the answer
 **5. Models.**
 - Use the agents from `gq detect`. List models with the agent's own command only for detected agents (for example `opencode models`).
 - Find the plans and their quota. If you cannot, ask "Which AI plans do you pay for?" as a follow-up.
-- Offer **A. Recommended**, **B. Cheap** and **C. Manual**. Apply the rules in the Roles table of `<plugin>/templates/schema.md`. Each option shows the full table: role, agent, model.
+- Print one markdown table in your reply with the columns `Role | A. Recommended | B. Cheap`. Each cell is `agent / model`, or `off`. Add one short line under the table for each option: what it costs and what it gives up.
+- Then ask: "Which model set? See the table above." Options: **A. Recommended**, **B. Cheap**, **C. Manual** (type `role: agent / model` lines). Apply the rules in the Roles table of `<plugin>/templates/schema.md`.
 - Every role except the Leader can be off.
 
-**6. Summary.** Show every value for each profile in one table: folder map, runtime (from `gq detect`: `hc` → herdr, `orca` → orca, none → plain), PR host (from `gq detect`), branch pattern, memory folder (default `<dir>/.ghosquad/memory`), backup (`ghosquad`), and the answers above. Ask "Change anything?"
+**6. Summary.** Print every value for each profile as one markdown table in your reply (columns `Setting | <profile 1> | <profile 2>`): folder map, runtime (from `gq detect`: `hc` → herdr, `orca` → orca, none → plain), PR host (from `gq detect`), branch pattern, memory folder (default `<dir>/.ghosquad/memory`), backup (`ghosquad`), and the answers above. Then ask "Change anything? See the table above."
 
 ## Write
 

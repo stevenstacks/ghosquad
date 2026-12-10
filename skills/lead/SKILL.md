@@ -64,7 +64,7 @@ If `status_comment` is true, keep one "Agent Status" comment on each ticket you 
 
 - Tester off: give a short test list (max 5 steps).
 - `tester_when: before_merge`: tell the developer to run `/ghosquad:tester <PR>` before the merge.
-- `tester_when: after_merge`: after the developer merges and moves the ticket to `qa_status`, set 🧪 and tell them to run `/ghosquad:tester <KEY>`.
+- `tester_when: after_merge`: when the developer says the PR is merged, set 🧪 and tell them to run `/ghosquad:tester <KEY>`. Follow the `## Ticket status` table for which ticket status goes with each step. Never move the ticket yourself unless the profile Rules say so.
 - Ghosquad never merges when `merge: developer`.
 
 ## 9. Log
