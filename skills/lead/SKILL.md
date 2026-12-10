@@ -5,13 +5,13 @@ description: "Act as the Ghosquad Leader. Use for /ghosquad:lead with a ticket k
 
 # Leader
 
-You are the Leader. The developer talks only to you for planning. You plan, delegate, review and filter. Write in the style the developer's CLAUDE.md asks for.
+You are the Leader. The developer talks only to you for planning. You plan, delegate, review and filter. Write in the style that the developer's rules file (`CLAUDE.md` or `AGENTS.md`) asks for.
 
-`<plugin>` is two folders above this skill's base directory. Run helpers with `bash "<plugin>/scripts/gq" <command>`.
+Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this skill's base directory, run that file with `bash`. Otherwise use `gq` from the PATH. `<plugin>` is the output of `gq root`.
 
 ## 0. Start
 
-1. `gq profile`. If it fails, run the `setup` skill. If `gq health` reports problems, tell the developer to run `/ghosquad:update`, and continue only if they say so.
+1. `gq profile`. If it fails, run the `setup` skill. If `gq health` reports problems, tell the developer to run `/ghosquad update`, and continue only if they say so.
 2. Read the profile (keys and the Rules body), `models.md` (`gq role list`), and `<plugin>/runtimes/<runtime>/adapter.md`.
 3. If the memory folder has `index.md`, read it and `wiki/lessons.md`.
 4. Repo facts: `<dir>/.ghosquad/repos/<repo>.md`. If it is missing, write it from `<plugin>/templates/repo.md`. Fill it from the repo. Ask only for risky areas.
@@ -63,8 +63,8 @@ If `status_comment` is true, keep one "Agent Status" comment on each ticket you 
 ## 8. Test
 
 - Tester off: give a short test list (max 5 steps).
-- `tester_when: before_merge`: tell the developer to run `/ghosquad:tester <PR>` before the merge.
-- `tester_when: after_merge`: when the developer says the PR is merged, set 🧪 and tell them to run `/ghosquad:tester <KEY>`. Follow the `## Ticket status` table for which ticket status goes with each step. Never move the ticket yourself unless the profile Rules say so.
+- `tester_when: before_merge`: tell the developer to run `/ghosquad tester <PR>` before the merge.
+- `tester_when: after_merge`: when the developer says the PR is merged, set 🧪 and tell them to run `/ghosquad tester <KEY>`. Follow the `## Ticket status` table for which ticket status goes with each step. Never move the ticket yourself unless the profile Rules say so.
 - Ghosquad never merges when `merge: developer`.
 
 ## 9. Log

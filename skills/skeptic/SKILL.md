@@ -10,10 +10,10 @@ judges the result. The Skeptic never talks to the developer directly.
 
 ## Run it
 
-`<plugin>` is two folders above this skill's base directory.
-1. `bash "<plugin>/scripts/gq" role get skeptic` gives `state agent model`. If the state is off, stop and tell the Leader.
-2. If `<plugin>/scripts/agents/<agent>.sh` exists:
-   `cat "<plugin>/scripts/prompts/skeptic.md" <plan.md> | bash "<plugin>/scripts/agents/<agent>.sh" <model> > <out.md>`
+Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this skill's base directory, run that file with `bash`. Otherwise use `gq` from the PATH. `<plugin>` is the output of `gq root`.
+1. `gq role get skeptic` gives `state agent model`. If the state is off, stop and tell the Leader.
+2. If the agent has a one-shot runner (`<plugin>/hosts/<agent>/agent.sh` exists):
+   `cat "<plugin>/scripts/prompts/skeptic.md" <plan.md> | gq agent-run <agent> <model> > <out.md>`
 3. Else start a one-shot worker with the runtime adapter, with the prompt and the plan in one brief.
 4. If no other model family is available, use a subagent on another model of your own family, and say that the Skeptic is weaker this time.
 

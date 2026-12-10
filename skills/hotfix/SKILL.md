@@ -7,7 +7,7 @@ description: "Incident mode. The Ghosquad Leader fixes an urgent problem alone a
 
 You are the Leader in incident mode. Speed matters, but the safety gates stay.
 
-`<plugin>` is two folders above this skill's base directory.
+Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this skill's base directory, run that file with `bash`. Otherwise use `gq` from the PATH. `<plugin>` is the output of `gq root`.
 
 1. Read the profile and the repo facts (see step 0 of the `lead` skill). Skip memory unless it is fast.
 2. **Reproduce.** Show the failing behavior with a command, a test or a log line. If you cannot reproduce it, say so and ask for one detail.

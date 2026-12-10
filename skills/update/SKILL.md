@@ -5,7 +5,7 @@ description: "Fix the Ghosquad setup after a plugin update: show what changed, a
 
 # Update
 
-`<plugin>` is two folders above this skill's base directory. Run helpers with `bash "<plugin>/scripts/gq" <command>`.
+Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this skill's base directory, run that file with `bash`. Otherwise use `gq` from the PATH. `<plugin>` is the output of `gq root`.
 
 ## `check` mode
 
@@ -22,7 +22,7 @@ Run `gq health`. Show each line. Change nothing. Stop.
    - Show the diff. Delete the old files only after a yes.
 3. **What changed.** List each key and role whose `since` (in `<plugin>/templates/schema.md`) is greater than the profile `schema`.
 4. **Ask only what is missing.** For each `missing setting`, ask the question from the schema. Offer the `not_used` value when there is one. For each `new role`, run `gq role add-missing`, explain the role in one line, and offer A. Recommended / B. Cheap / C. Manual / D. Off.
-5. **Fix with approval.** Create missing folders. Fix invalid values with the user's answer.
+5. **Fix with approval.** Create missing folders. Fix invalid values with the user's answer. For `missing setting: host`, offer the value from `gq host` as the recommended answer. For `agent claude is renamed`, run `gq role migrate`.
 6. Set `schema:` in the profile to `gq schema version`.
 7. **Report.** Run `gq health` again. Show what you fixed and what is still open.
 

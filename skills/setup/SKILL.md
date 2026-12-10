@@ -5,7 +5,7 @@ description: "Set up Ghosquad: choose team, solo or both, describe the workflow,
 
 # Setup
 
-`<plugin>` is two folders above this skill's base directory. Run helpers with `bash "<plugin>/scripts/gq" <command>`.
+Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this skill's base directory, run that file with `bash`. Otherwise use `gq` from the PATH. `<plugin>` is the output of `gq root`.
 
 ## Question rules
 
@@ -39,6 +39,7 @@ A follow-up gets the next number and raises the total. Stay at 10 or fewer.
 ## Questions
 
 **1. Type.** Run `gq scan "$PWD"` first. If it finds no repos, ask for the folder that holds the code and scan that. Ask "Is Ghosquad for team work, solo work, or both?" and show the scan result. Group repos by parent folder. Guess: a company host or company email → team; a GitHub remote with a personal email → solo. The folder map goes into the summary.
+If `gq host` prints `unknown`, ask one follow-up: "Which tool runs your Leader most of the time?" Options: claude-code, omp, opencode. Show the host note from the summary in the question.
 
 **2. Tickets.** Options: Jira / Linear / GitHub Issues / none. Then how Ghosquad reads and comments on a ticket: offer the MCP servers or CLIs that this session already has.
 Ghosquad never installs or configures ticket, PR or company tools. Each person sets those up. Setup only records the tool that the person already uses.
@@ -62,12 +63,13 @@ Options: "Agree (Recommended)" or "Adjust: type what to change". Turn the answer
 
 **5. Models.**
 - Use the agents from `gq detect`. List models with the agent's own command only for detected agents (for example `opencode models`).
+- The `agent` value is a host name: `claude-code`, `opencode` or `omp`. A model for `opencode` has the form `provider/model`.
 - Find the plans and their quota. If you cannot, ask "Which AI plans do you pay for?" as a follow-up.
 - Print one markdown table in your reply with the columns `Role | A. Recommended | B. Cheap`. Each cell is `agent / model`, or `off`. Add one short line under the table for each option: what it costs and what it gives up.
 - Then ask: "Which model set? See the table above." Options: **A. Recommended**, **B. Cheap**, **C. Manual** (type `role: agent / model` lines). Apply the rules in the Roles table of `<plugin>/templates/schema.md`.
 - Every role except the Leader can be off.
 
-**6. Summary.** Print every value for each profile as one markdown table in your reply (columns `Setting | <profile 1> | <profile 2>`): folder map, runtime (from `gq detect`: `hc` → herdr, `orca` → orca, none → plain), PR host (from `gq detect`), branch pattern, memory folder (default `<dir>/.ghosquad/memory`), backup (`ghosquad`), and the answers above. Then ask "Change anything? See the table above."
+**6. Summary.** Print every value for each profile as one markdown table in your reply (columns `Setting | <profile 1> | <profile 2>`): folder map, host (from `gq host`), runtime (from `gq detect`: `hc` → herdr, `orca` → orca, none → plain), PR host (from `gq detect`), branch pattern, memory folder (default `<dir>/.ghosquad/memory`), backup (`ghosquad`), and the answers above. Under the table, add the host note: "A Leader on Claude Code uses your Claude plan. A Leader on OMP or OpenCode with a non-Claude model does not." If `gq host cap transcript` is not `yes`, add: "Auto backup on this host is `<value>`. `/ghosquad backup` always works." Then ask "Change anything? See the table above."
 
 ## Write
 
