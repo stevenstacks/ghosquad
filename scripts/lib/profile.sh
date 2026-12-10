@@ -85,3 +85,8 @@ gq_role_add_missing() {
       END { for (i = 1; i <= NR; i++) { print lines[i]; if (i == last) print row } }' "$1" > "$_t" && mv "$_t" "$1"
   done
 }
+
+# Renames the old agent name claude to the host name claude-code.
+gq_role_migrate() {
+  awk -F'|' -v OFS='|' 'NF >= 6 { x = $4; gsub(/^[ \t]+|[ \t]+$/, "", x); if (x == "claude") $4 = " claude-code " } { print }' "$1" > "$1.tmp.$$" && mv "$1.tmp.$$" "$1"
+}

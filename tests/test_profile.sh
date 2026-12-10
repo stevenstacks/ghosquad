@@ -25,7 +25,7 @@ test_get_crlf() {
   d=$(mk_tmp); printf -- '---\r\nname: w\r\n---\r\n' > "$d/p.md"
   assert_eq "$(gq_get "$d/p.md" name)" "w" "crlf"
 }
-test_schema_version() { assert_eq "$(gq_schema_version)" "3" "schema"; }
+test_schema_version() { assert_eq "$(gq_schema_version)" "4" "schema"; }
 test_schema_keys_has_when() { assert_contains "$(gq_schema_keys)" "ticket_access|*|tickets!=none" "keys"; }
 test_schema_roles() { assert_eq "$(gq_schema_roles | tr '\n' ' ')" "leader skeptic builder inspector tester writer " "roles"; }
 test_role_row() { d=$(mk_profile_dir); assert_eq "$(gq_role_row "$d/.ghosquad/models.md" writer)" "on - -" "row"; }

@@ -41,7 +41,15 @@ EOT
     set -- $_row
     [ "$1" = on ] || continue
     { [ "$2" = - ] || [ "$3" = - ]; } && { echo "role $_r has no model"; continue; }
-    command -v "$2" >/dev/null 2>&1 || echo "role $_r: agent $2 is not installed"
+    [ "$2" = claude ] && echo "role $_r: agent claude is renamed to claude-code (run gq role migrate)"
+    _ah=$(gq_agent_host "$2")
+    _cli=$(gq_host_cap cli "$_ah") || _cli=$2
+    command -v "$_cli" >/dev/null 2>&1 || echo "role $_r: agent $2 is not installed"
+    case "$(gq_host_cap model_form "$_ah")/$3" in
+      plain/*/*) echo "role $_r: model $3 does not fit agent $2 (use a model name without a provider)" ;;
+      provider/*/*) ;;
+      provider/*) echo "role $_r: model $3 does not fit agent $2 (use provider/model)" ;;
+    esac
     [ "$_r" = writer ] && [ ! -f "$(gq_agent_runner "$2")" ] && echo "role writer: agent $2 has no one-shot runner"
   done
   return 0

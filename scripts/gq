@@ -41,7 +41,8 @@ case "$cmd" in
       get) gq_role_row "$m" "$2" ;;
       set) gq_role_set "$m" "$2" "$3" "${4:-}" "${5:-}" ;;
       add-missing) gq_role_add_missing "$m" ;;
-      *) echo "usage: gq role list|get <role>|set <role> on|off [agent model]|add-missing" >&2; exit 2 ;;
+      migrate) gq_role_migrate "$m" ;;
+      *) echo "usage: gq role list|get <role>|set <role> on|off [agent model]|add-missing|migrate" >&2; exit 2 ;;
     esac ;;
   memory) p=$(need_profile) && gq_memory_dir "$p" ;;
   memory-init) p=$(need_profile) && m=$(gq_memory_dir "$p") && gq_memory_init "$m" ;;

@@ -2,7 +2,7 @@
 # Usage: start.sh <repo> <branch> <agent> <model> <brief.md> [--reuse]. Prints the run id.
 set -eu
 repo=$1; branch=$2; agent=$3; model=$4; brief=$5; reuse=${6:-}
-[ "$agent" = claude ] || { echo "ERROR: plain runtime supports the claude agent only" >&2; exit 1; }
+case "$agent" in claude|claude-code) ;; *) echo "ERROR: plain runtime supports the claude-code agent only" >&2; exit 1 ;; esac
 wt="${GHOSQUAD_WORKTREES:-$HOME/.ghosquad/worktrees}/$(basename "$repo")/$(printf '%s' "$branch" | tr '/' '-')"
 id="$(date +%Y%m%d%H%M%S)-$$"
 run="$HOME/.ghosquad/runs/$id"; mkdir -p "$run" "$(dirname "$wt")"

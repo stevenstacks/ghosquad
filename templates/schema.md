@@ -1,4 +1,4 @@
-schema: 3
+schema: 4
 
 # Ghosquad schema
 
@@ -12,6 +12,7 @@ Scripts read the tables below. Keep the column order.
 | name | 2 | * | - | - | A short name for this profile, for example "work". |
 | type | 2 | team,solo | - | - | Is this folder for team work or solo work? |
 | runtime | 2 | herdr,orca,plain | - | plain | Which tool runs the builders? |
+| host | 4 | claude-code,omp,opencode | - | - | Which tool runs your Leader most of the time? A Leader on Claude Code uses your Claude plan; on OMP or OpenCode with a non-Claude model it does not. |
 | tickets | 2 | jira,linear,github,none | - | none | Where are your tickets? |
 | ticket_access | 2 | * | tickets!=none | - | How does Ghosquad read and comment on a ticket? For example, "the jira MCP". |
 | pr_host | 2 | bitbucket,github,gitlab | - | - | Where are your pull requests? |

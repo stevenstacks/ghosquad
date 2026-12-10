@@ -1,5 +1,7 @@
 # Runtime: herdr
 
+`<agent>` below is the CLI of the role agent in `models.md`: `gq host cap cli <agent>` (for example `claude-code` → `claude`). Start each child with `GHOSQUAD_HOST=<agent>`, because a child inherits its parent's env.
+
 Worktrees go to `${GHOSQUAD_WORKTREES:-$HOME/.ghosquad/worktrees}/<repo>/<branch>`, outside the repo.
 The task id is a terminal address, for example `t7`. Use `--name` for a fixed name.
 

@@ -1,8 +1,9 @@
 ---
-schema: 3
+schema: 4
 name: work
 type: team
 runtime: plain
+host: claude-code
 tickets: jira
 ticket_access: "<how Ghosquad reads and comments on tickets>"
 ticket_flow: "Todo > In Progress > Code Review > Ready for QA > In QA > Done"

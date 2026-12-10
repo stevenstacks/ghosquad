@@ -40,3 +40,17 @@ test_health_team_template_complete() {
   assert_not_contains "$(health "$d")" "missing setting" "team keys"
   assert_not_contains "$(health "$d")" "invalid value" "team values"
 }
+test_health_old_claude_agent_name() {
+  d=$(healthy_dir); sed 's/| leader | on | sh | model-x |/| leader | on | claude | model-x |/' "$d/.ghosquad/models.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/models.md"
+  assert_contains "$(gq_health "$d")" "agent claude is renamed to claude-code" "rename"
+}
+test_health_model_form_mismatch() {
+  d=$(healthy_dir); sed 's/| leader | on | sh | model-x |/| leader | on | opencode | model-x |/' "$d/.ghosquad/models.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/models.md"
+  assert_contains "$(gq_health "$d")" "does not fit agent opencode" "provider form"
+  sed 's/| leader | on | opencode | model-x |/| leader | on | claude-code | prov\/model-x |/' "$d/.ghosquad/models.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/models.md"
+  assert_contains "$(gq_health "$d")" "does not fit agent claude-code" "plain form"
+}
+test_health_bad_host_value() {
+  d=$(healthy_dir); sed 's/^host: .*/host: vim/' "$d/.ghosquad/profile.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/profile.md"
+  assert_contains "$(health "$d")" "invalid value for host" "host"
+}
