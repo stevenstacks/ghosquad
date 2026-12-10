@@ -30,6 +30,7 @@ case "$cmd" in
     case "$1" in get) gq_state_get "$m/.state" "$2" ;; set) gq_state_set "$m/.state" "$2" "$3" ;; esac ;;
   backup-counted) p=$(need_profile) && gq_backup_counted "$(gq_memory_dir "$p")" ;;
   vault-synced) p=$(need_profile) && gq_vault_synced "$(gq_memory_dir "$p")" ;;
+  mark-done) p=$(need_profile) && gq_mark_done "$(gq_memory_dir "$p")" "$1" ;;
   help) sed -n 's/^  \([a-z-]*\)).*/\1/p' "$0" | tr '\n' ' '; echo ;;
   *) echo "Unknown command: $cmd. Run: gq help" >&2; exit 2 ;;
 esac

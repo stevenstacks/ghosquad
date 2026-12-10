@@ -15,6 +15,7 @@ Never write secrets, tokens, customer data or copied code into memory or the vau
 2. Move lasting facts: decisions with reasons into `wiki/decisions.md`, repeated mistakes into `wiki/lessons.md`. A topic that shows up 2–3 times gets its own `wiki/<topic>.md`.
 3. Update `index.md`: one line per new log day or wiki page.
 4. Run `gq backup-counted`.
+5. Run `gq mark-done ${CLAUDE_SESSION_ID}`.
 
 ## `vault`
 

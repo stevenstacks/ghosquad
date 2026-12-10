@@ -110,3 +110,13 @@ test_transcript_text_extracts_messages_and_limits() {
   assert_contains "$t" "MIDDLE399" "recent kept"
   [ "${#t}" -le 121000 ] || { echo "FAIL: too long ${#t}"; fail=1; }
 }
+test_mark_done_moves_id_out_of_queue() {
+  m=$(mk_tmp); gq_memory_init "$m"
+  gq_enqueue "$m" s1 /t/s1.jsonl; gq_enqueue "$m" s2 /t/s2.jsonl
+  gq_mark_done "$m" s1
+  assert_ok gq_is_done "$m" s1
+  assert_not_contains "$(cat "$m/.queue")" "s1" "left queue"
+  assert_contains "$(cat "$m/.queue")" "s2" "other stays"
+  gq_mark_done "$m" s1
+  assert_eq "$(grep -c '^s1' "$m/.done")" "1" "once"
+}

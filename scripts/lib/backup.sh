@@ -108,3 +108,8 @@ gq_catch_up() {
   done
   rm -f "$_l"
 }
+
+gq_mark_done() {
+  gq_is_done "$1" "$2" || printf '%s\t-\n' "$2" >> "$1/.done"
+  awk -F'\t' -v id="$2" '$1 != id' "$1/.queue" > "$1/.queue.tmp" && mv "$1/.queue.tmp" "$1/.queue"
+}
