@@ -3,7 +3,7 @@
 set -u
 deny="${GHOSQUAD_DENYLIST:-$HOME/.config/ghosquad/denylist.txt}"
 pattern='/Users/[A-Za-z]|/home/[a-z]|[A-Za-z]:\\Users\\|[Oo]pus|[Ss]onnet|[Hh]aiku|gpt-[0-9o]|[Gg]emini-[0-9]|claude-[a-z]+-[0-9]|[Ll]lama-?[0-9]|[Qq]wen|[Dd]eep[Ss]eek|[Kk]imi|glm-[0-9]'
-skip='^(scripts/check-generic\.sh|tests/test_check_generic\.sh|tests/test_core\.sh|docs/plans/|assets/)'
+skip='^(scripts/check-generic\.sh|tests/test_check_generic\.sh|docs/plans/|assets/)'
 tmp=$(mktemp -d 2>/dev/null || mktemp -d -t gq); trap 'rm -rf "$tmp"' EXIT
 git ls-files | grep -Ev "$skip" > "$tmp/files"
 bad=0
