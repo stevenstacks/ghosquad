@@ -1,11 +1,11 @@
-hook() { printf '%s' "$2" | CLAUDE_PLUGIN_ROOT="$GQ_ROOT" bash "$GQ_ROOT/hooks/$1"; }
+hook() { printf "%s" "$2" | bash "$GQ_ROOT/hosts/claude-code/hooks/$1"; }
 
 test_start_no_profile_silent() { d=$(mk_tmp); assert_eq "$(hook session-start "{\"cwd\":\"$d\"}")" "" "silent"; }
 test_start_problem_shows_message() {
   d=$(mk_tmp); mkdir -p "$d/.ghosquad"; printf -- '---\nschema: 1\n---\n' > "$d/.ghosquad/profile.md"
   out=$(hook session-start "{\"cwd\":\"$d\"}")
   assert_contains "$out" '"systemMessage"' "json"
-  assert_contains "$out" "/ghosquad:update" "hint"
+  assert_contains "$out" "/ghosquad update" "hint"
 }
 test_start_message_once_per_change() {
   d=$(mk_tmp); mkdir -p "$d/.ghosquad"; printf -- '---\nschema: 1\n---\n' > "$d/.ghosquad/profile.md"
@@ -58,12 +58,12 @@ test_prompt_g_string_does_not_trigger() { assert_eq "$(hook prompt-submit '{"pro
 test_run_hook_works_with_posix_sh() {
   for s in sh dash; do
     command -v "$s" >/dev/null 2>&1 || continue
-    out=$(printf '{"prompt":"G, hi"}' | CLAUDE_PLUGIN_ROOT="$GQ_ROOT" "$s" "$GQ_ROOT/hooks/run-hook.cmd" prompt-submit 2>&1)
+    out=$(printf '{"prompt":"G, hi"}' | "$s" "$GQ_ROOT/hosts/claude-code/hooks/run-hook.cmd" prompt-submit 2>&1)
     assert_contains "$out" "router" "run-hook via $s"
   done
 }
 test_run_hook_windows_part_looks_for_user_git_and_skips_wsl() {
-  t=$(cat "$GQ_ROOT/hooks/run-hook.cmd")
+  t=$(cat "$GQ_ROOT/hosts/claude-code/hooks/run-hook.cmd")
   assert_contains "$t" 'LOCALAPPDATA%\Programs\Git\bin\bash.exe' "user git"
   assert_contains "$t" 'System32' "skip wsl"
 }

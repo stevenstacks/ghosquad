@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Claude Code UserPromptSubmit: gq trigger.
+GQ_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+. "$GQ_ROOT/scripts/lib/all.sh"
+input=$(cat)
+cwd=$(to_posix "$(printf '%s' "$input" | json_get cwd)")
+sid=$(printf '%s' "$input" | json_get session_id)
+printf '%s' "$input" | json_get prompt | GHOSQUAD_HOST=claude-code gq_trigger "${cwd:-$PWD}" "$sid"
+exit 0

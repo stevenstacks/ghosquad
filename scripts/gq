@@ -4,7 +4,7 @@ set -u
 GQ_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$GQ_ROOT/scripts/lib/all.sh"
 
-need_profile() { gq_find_profile "$PWD" || { echo "No Ghosquad profile here. Run /ghosquad:setup." >&2; exit 1; }; }
+need_profile() { gq_find_profile "$PWD" || { echo "No Ghosquad profile here. Run /ghosquad setup." >&2; exit 1; }; }
 
 cmd="${1:-help}"; [ $# -gt 0 ] && shift
 case "$cmd" in
@@ -19,6 +19,18 @@ case "$cmd" in
   session-id) gq_session_id ;;
   skill) gq_skill_ref "$1" ;;
   agent-run) r=$(gq_agent_runner "$1"); [ -f "$r" ] || { echo "No one-shot runner for agent $1" >&2; exit 1; }; bash "$r" "$2" ;;
+  start|trigger|end)
+    once=; sid=; ref=; cwd=$PWD; host=${GHOSQUAD_HOST:-}
+    while [ $# -gt 0 ]; do case "$1" in
+      --once) once=once ;; --session) sid=$2; shift ;; --ref|--transcript) ref=$2; shift ;;
+      --cwd) cwd=$2; shift ;; --host) host=$2; shift ;; esac; shift; done
+    [ -n "$host" ] || host=$(gq_host) || host=unknown
+    [ -n "$sid" ] || sid=$(GHOSQUAD_HOST=$host gq_session_id)
+    case "$cmd" in
+      start) gq_start "$cwd" "$sid" "$ref" "$host" "$once" ;;
+      trigger) GHOSQUAD_HOST=$host gq_trigger "$cwd" "$sid" ;;
+      end) gq_end "$cwd" "$sid" "$ref" "$host" ;;
+    esac ;;
   schema) case "${1:-keys}" in keys) gq_schema_keys ;; roles) gq_schema_roles ;; version) gq_schema_version ;; esac ;;
   role)
     p=$(need_profile) || exit 1; m="$(dirname "$p")/models.md"

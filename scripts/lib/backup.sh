@@ -73,7 +73,7 @@ gq_vault_reminder() {
   _n=$(gq_state_get "$1/.state" next_remind); _n=${_n:-5}
   [ "$_c" -ge "$_n" ] || return 0
   gq_state_set "$1/.state" next_remind $(( _c + 10 ))
-  printf '%s backups since the last vault sync. Run /ghosquad:backup vault to sync. If you change your mind, run /ghosquad:backup reminder-off to stop this reminder.\n' "$_c"
+  printf '%s backups since the last vault sync. Run /ghosquad backup vault to sync. If you change your mind, run /ghosquad backup reminder-off to stop this reminder.\n' "$_c"
 }
 
 # gq_catch_up <mem> <mode> <transcript dir> <current session id>

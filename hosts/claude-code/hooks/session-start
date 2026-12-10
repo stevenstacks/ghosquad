@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Claude Code SessionStart: gq start, shown as a system message.
+GQ_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+. "$GQ_ROOT/scripts/lib/all.sh"
+input=$(cat)
+cwd=$(printf '%s' "$input" | json_get cwd); cwd=$(to_posix "${cwd:-$PWD}")
+sid=$(printf '%s' "$input" | json_get session_id)
+tp=$(to_posix "$(printf '%s' "$input" | json_get transcript_path)")
+msgs=$(GHOSQUAD_HOST=claude-code gq_start "$cwd" "$sid" "$tp" claude-code "")
+[ -n "$msgs" ] && printf '{"systemMessage":"%s"}\n' "$(json_escape "$msgs")"
+exit 0

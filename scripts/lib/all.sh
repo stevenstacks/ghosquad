@@ -1,7 +1,7 @@
 # Sources every Ghosquad library. Sets GQ_ROOT if unset.
 GQ_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GQ_ROOT="${GQ_ROOT:-$(cd "$GQ_LIB/../.." && pwd)}"
-for _f in core profile host health detect backup; do
+for _f in core profile host health detect backup session; do
   [ -f "$GQ_LIB/$_f.sh" ] && . "$GQ_LIB/$_f.sh"
 done
 unset _f
