@@ -1,0 +1,59 @@
+. "$GQ_ROOT/scripts/lib/all.sh"
+
+transcript() {
+  f="$(mk_tmp)/s1.jsonl"
+  cat > "$f" <<'EOT'
+{"type":"user","message":{"role":"user","content":"fix the login bug, token=abc123secret"}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"ghosquad:lead"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","content":"big output"}]}}
+{"type":"assistant","message":{"content":[{"type":"text","text":"I fixed it. Key sk-abcdefghijklmnopqrstuv"}]}}
+EOT
+  printf '%s\n' "$f"
+}
+
+test_counts_ghosquad_session() { assert_ok gq_session_counts ghosquad "$(transcript)"; }
+test_recall_only_does_not_count() {
+  f="$(mk_tmp)/s.jsonl"; echo '{"type":"assistant","message":{"content":[{"type":"tool_use","input":{"skill":"ghosquad:recall"}}]}}' > "$f"
+  assert_fails gq_session_counts ghosquad "$f"
+}
+test_manual_never_counts() { assert_fails gq_session_counts manual "$(transcript)"; }
+test_all_counts_any() { f="$(mk_tmp)/s.jsonl"; echo '{}' > "$f"; assert_ok gq_session_counts all "$f"; }
+test_transcript_text_drops_tools_and_secrets() {
+  t=$(gq_transcript_text "$(transcript)")
+  assert_not_contains "$t" "tool_result" "tool"
+  assert_not_contains "$t" "abc123secret" "token"
+  assert_not_contains "$t" "sk-abcdefghij" "key"
+  assert_contains "$t" "I fixed it" "text"
+}
+test_enqueue_once() {
+  m=$(mk_tmp); gq_memory_init "$m"
+  gq_enqueue "$m" s1 /t/s1.jsonl; gq_enqueue "$m" s1 /t/s1.jsonl
+  assert_eq "$(wc -l < "$m/.queue" | tr -d ' ')" "1" "once"
+}
+test_write_summary() {
+  m=$(mk_tmp); gq_memory_init "$m"
+  gq_write_summary "$m" s1abcdef "LOG:
+- Fixed the login bug.
+DECISIONS:
+- Use short tokens — fewer leaks.
+LESSONS:
+- none"
+  day=$(date +%Y-%m-%d)
+  assert_contains "$(cat "$m/log/$day.md")" "Fixed the login bug." "log"
+  assert_contains "$(cat "$m/wiki/decisions.md")" "Use short tokens" "decision"
+  assert_not_contains "$(cat "$m/wiki/lessons.md")" "none" "no none"
+  assert_contains "$(cat "$m/index.md")" "log/$day.md" "index"
+}
+test_write_summary_rejects_bad_output() { m=$(mk_tmp); gq_memory_init "$m"; assert_fails gq_write_summary "$m" s1 "I cannot help"; }
+test_vault_reminder_schedule() {
+  m=$(mk_tmp); gq_memory_init "$m"
+  for i in 1 2 3 4; do gq_backup_counted "$m"; done
+  assert_eq "$(gq_vault_reminder "$m")" "" "4: none"
+  gq_backup_counted "$m"; assert_contains "$(gq_vault_reminder "$m")" "5 backups" "5: shown"
+  assert_eq "$(gq_vault_reminder "$m")" "" "not twice"
+  for i in $(seq 10); do gq_backup_counted "$m"; done
+  assert_contains "$(gq_vault_reminder "$m")" "15 backups" "15: shown"
+  gq_state_set "$m/.state" reminder off
+  for i in $(seq 10); do gq_backup_counted "$m"; done
+  assert_eq "$(gq_vault_reminder "$m")" "" "off"
+}
