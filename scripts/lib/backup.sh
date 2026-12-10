@@ -13,7 +13,7 @@ gq_memory_init() {
   [ -f "$1/index.md" ] || printf '# Memory index\n\nRead this first.\n\n## Wiki\n- [decisions](wiki/decisions.md)\n- [lessons](wiki/lessons.md)\n\n## Log\n' > "$1/index.md"
   [ -f "$1/wiki/decisions.md" ] || printf '# Decisions\n\n' > "$1/wiki/decisions.md"
   [ -f "$1/wiki/lessons.md" ] || printf '# Lessons\n\n' > "$1/wiki/lessons.md"
-  touch "$1/.queue" "$1/.done" "$1/.state"
+  touch "$1/.queue" "$1/.done" "$1/.state" "$1/.skipped"
   [ -f "$1/.since" ] || touch "$1/.since"
 }
 
@@ -60,4 +60,17 @@ gq_vault_reminder() {
   [ "$_c" -ge "$_n" ] || return 0
   gq_state_set "$1/.state" next_remind $(( _c + 10 ))
   printf '%s backups since the last vault sync. Run /ghosquad:backup vault to sync. If you change your mind, run /ghosquad:backup reminder-off to stop this reminder.\n' "$_c"
+}
+
+# gq_catch_up <mem> <mode> <transcript dir> <current session id>
+gq_catch_up() {
+  cut -f1 "$1/.done" "$1/.queue" "$1/.skipped" > "$1/.known.tmp"
+  # Skip sessions active in the last 10 minutes.
+  find "$3" -maxdepth 1 -name '*.jsonl' -newer "$1/.since" -mmin +10 2>/dev/null | while IFS= read -r _f; do
+    _s=$(basename "$_f" .jsonl)
+    [ "$_s" = "$4" ] && continue
+    grep -qxF "$_s" "$1/.known.tmp" && continue
+    if gq_session_counts "$2" "$_f"; then gq_enqueue "$1" "$_s" "$_f"; else printf '%s\n' "$_s" >> "$1/.skipped"; fi
+  done
+  rm -f "$1/.known.tmp"
 }

@@ -32,11 +32,7 @@ if prof=$(gq_find_profile "$cwd") && mem=$(gq_memory_dir "$prof") && [ -d "$mem"
   gq_memory_init "$mem"
   mode=$(gq_get "$prof" backup || echo ghosquad)
   if [ "$mode" != manual ] && [ -n "$tp" ] && [ -d "$(dirname "$tp")" ]; then
-    find "$(dirname "$tp")" -maxdepth 1 -name '*.jsonl' -newer "$mem/.since" 2>/dev/null | while IFS= read -r f; do
-      s=$(basename "$f" .jsonl)
-      [ "$s" = "$sid" ] && continue
-      gq_session_counts "$mode" "$f" && gq_enqueue "$mem" "$s" "$f"
-    done
+    gq_catch_up "$mem" "$mode" "$(dirname "$tp")" "$sid"
   fi
   if [ -s "$mem/.queue" ] && [ -z "${GHOSQUAD_NO_WORKER:-}" ]; then
     nohup bash "$GQ_ROOT/scripts/backup-worker.sh" "$mem" "$prof" >/dev/null 2>&1 &

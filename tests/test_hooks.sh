@@ -32,11 +32,15 @@ test_end_skips_plain_session() {
   assert_eq "$(cat "$d/mem/.queue")" "" "not queued"
 }
 test_start_catches_up_missed_session() {
-  d=$(mem_profile); mkdir "$d/t"; sleep 1
-  echo '{"input":{"skill":"ghosquad:lead"}}' > "$d/t/old.jsonl"
+  d=$(mem_profile); mkdir "$d/t"; touch -t 202001010000 "$d/mem/.since"
+  echo '{"input":{"skill":"ghosquad:lead"}}' > "$d/t/old.jsonl"; touch -t 202501010000 "$d/t/old.jsonl"
+  echo '{"input":{"skill":"ghosquad:lead"}}' > "$d/t/busy.jsonl"
+  echo '{}' > "$d/t/plain.jsonl"; touch -t 202501010000 "$d/t/plain.jsonl"
   echo '{}' > "$d/t/now.jsonl"
   GHOSQUAD_NO_WORKER=1 hook session-start "{\"session_id\":\"now\",\"transcript_path\":\"$d/t/now.jsonl\",\"cwd\":\"$d\"}" >/dev/null
   assert_contains "$(cat "$d/mem/.queue")" "old" "caught up"
+  assert_not_contains "$(cat "$d/mem/.queue")" "busy" "active session left alone"
+  assert_contains "$(cat "$d/mem/.skipped")" "plain" "non-counting remembered"
 }
 test_start_shows_vault_reminder() {
   d=$(mem_profile); mkdir "$d/vault"
