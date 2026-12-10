@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Ghosquad helper CLI. Skills call it; see `gq help`.
+set -u
+GQ_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+. "$GQ_ROOT/scripts/lib/all.sh"
+
+need_profile() { gq_find_profile "$PWD" || { echo "No Ghosquad profile here. Run /ghosquad:setup." >&2; exit 1; }; }
+
+cmd="${1:-help}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+  profile) gq_find_profile "${1:-$PWD}" ;;
+  dir) p=$(need_profile) && dirname "$p" ;;
+  get) p=$(need_profile) && gq_get "$p" "$1" ;;
+  health) out=$(gq_health "${1:-$PWD}"); [ -z "$out" ] && echo "healthy" || { echo "$out"; exit 1; } ;;
+  detect) gq_detect ;;
+  scan) gq_scan "$@" ;;
+  schema) case "${1:-keys}" in keys) gq_schema_keys ;; roles) gq_schema_roles ;; version) gq_schema_version ;; esac ;;
+  role)
+    p=$(need_profile) || exit 1; m="$(dirname "$p")/models.md"
+    case "${1:-list}" in
+      list) for r in $(gq_schema_roles); do printf '%s %s\n' "$r" "$(gq_role_row "$m" "$r" || echo missing)"; done ;;
+      get) gq_role_row "$m" "$2" ;;
+      set) gq_role_set "$m" "$2" "$3" "${4:-}" "${5:-}" ;;
+      add-missing) gq_role_add_missing "$m" ;;
+      *) echo "usage: gq role list|get <role>|set <role> on|off [agent model]|add-missing" >&2; exit 2 ;;
+    esac ;;
+  help) sed -n 's/^  \([a-z-]*\)).*/\1/p' "$0" | tr '\n' ' '; echo ;;
+  *) echo "Unknown command: $cmd. Run: gq help" >&2; exit 2 ;;
+esac
