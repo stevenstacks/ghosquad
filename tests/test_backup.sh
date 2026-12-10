@@ -67,3 +67,23 @@ test_slash_recall_does_not_count() {
   echo '{"message":{"content":"<command-name>/ghosquad:recall</command-name>"}}' > "$f"
   assert_fails gq_session_counts ghosquad "$f"
 }
+test_redact_env_and_json_forms() {
+  in='DB_PASSWORD=hunter2 API_KEY=abc TOKEN=x AWS_SECRET_ACCESS_KEY=xyz {\"password\": \"pw1\"} "password":"pw2" "api_key": "k3" Secret: s4'
+  out=$(printf '%s\n' "$in" | gq_redact)
+  for v in hunter2 abc xyz pw1 pw2 k3 s4; do assert_not_contains "$out" "$v" "redact $v"; done
+  assert_contains "$out" "DB_PASSWORD" "keeps key name"
+}
+test_transcript_text_drops_long_code_fence() {
+  f="$(mk_tmp)/s.jsonl"
+  code=$(awk 'BEGIN{for(i=0;i<60;i++) printf "line%d of code\\n", i}')
+  printf '{"type":"assistant","message":{"content":[{"type":"text","text":"before ```%s``` after"}]}}\n' "$code" > "$f"
+  t=$(gq_transcript_text "$f")
+  assert_not_contains "$t" "line30" "code gone"
+  assert_contains "$t" "[code removed]" "marker"
+  assert_contains "$t" "before" "text kept"
+}
+test_transcript_text_keeps_short_code_fence() {
+  f="$(mk_tmp)/s.jsonl"
+  printf '{"type":"assistant","message":{"content":[{"type":"text","text":"run ```ls -la``` ok"}]}}\n' > "$f"
+  assert_contains "$(gq_transcript_text "$f")" "ls -la" "short kept"
+}

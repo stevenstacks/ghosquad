@@ -28,13 +28,18 @@ gq_enqueue() {
 gq_redact() {
   sed -E \
     -e 's/(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9._-]{10,})/[REDACTED]/g' \
-    -e 's/(([Pp]assword|[Ss]ecret|[Tt]oken|[Aa][Pp][Ii]_?[Kk]ey)[[:space:]]*[:=][[:space:]]*)[^[:space:]",}]+/\1[REDACTED]/g' \
+    -e 's/([A-Za-z0-9_]*([Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy])[A-Za-z0-9_]*\\?"?[[:space:]]*[:=][[:space:]]*\\?"?)[^[:space:]",}\\]+/\1[REDACTED]/g' \
     -e '/-----BEGIN [A-Z ]*PRIVATE KEY-----/d'
+}
+
+# Replace long fenced code spans (over 400 chars) in JSON lines.
+gq_drop_code() {
+  sed -E 's/```([^`]{200}){2}[^`]*```/[code removed]/g'
 }
 
 gq_transcript_text() {
   grep -E '"type":"(user|assistant)"' "$1" | grep -vE '"type":"tool_(use|result)"' \
-    | gq_redact | cut -c1-2000 | tail -c 200000
+    | gq_drop_code | gq_redact | cut -c1-2000 | tail -c 200000
 }
 
 gq_write_summary() {
