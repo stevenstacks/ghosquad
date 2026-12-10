@@ -3,7 +3,7 @@ GQ_COUNTING='lead|hotfix|tester|inspect|skeptic|builder-brief'
 gq_session_counts() {
   [ -f "$2" ] || return 1
   case "$1" in all) return 0 ;; manual) return 1 ;; esac
-  grep -Eq "\"skill\"[[:space:]]*:[[:space:]]*\"ghosquad:($GQ_COUNTING)\"" "$2"
+  grep -Eq "(\"skill\"[[:space:]]*:[[:space:]]*\"|<command-name>/)ghosquad:($GQ_COUNTING)(\"|</command-name>)" "$2"
 }
 
 gq_memory_dir() { _m=$(gq_get "$1" memory) || return 1; expand_home "$(to_posix "$_m")"; }

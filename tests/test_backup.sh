@@ -57,3 +57,13 @@ test_vault_reminder_schedule() {
   for i in $(seq 10); do gq_backup_counted "$m"; done
   assert_eq "$(gq_vault_reminder "$m")" "" "off"
 }
+test_counts_slash_command_form() {
+  f="$(mk_tmp)/s.jsonl"
+  echo '{"message":{"content":"<command-message>ghosquad:lead</command-message>\n<command-name>/ghosquad:lead</command-name>\n<command-args>ABC-123</command-args>"}}' > "$f"
+  assert_ok gq_session_counts ghosquad "$f"
+}
+test_slash_recall_does_not_count() {
+  f="$(mk_tmp)/s.jsonl"
+  echo '{"message":{"content":"<command-name>/ghosquad:recall</command-name>"}}' > "$f"
+  assert_fails gq_session_counts ghosquad "$f"
+}
