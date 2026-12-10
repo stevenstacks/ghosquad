@@ -43,8 +43,8 @@ splits into separate passes only when pilot data shows that it helps.
 
 ## Model choice
 
-Ghosquad does not name models. It uses three tiers. Each project maps the tiers to real models
-in `.claude/ghosquad.local.md`, so any provider works. That file stays out of git.
+Ghosquad does not name models. It uses three tiers. Setup maps each role to a real model in
+`<dir>/.ghosquad/models.md`. The developer sees roles; tiers are only selection rules.
 
 | Tier | Use it for | What matters |
 |---|---|---|
@@ -68,7 +68,7 @@ The design itself went through the Skeptic. Leader verdicts:
 
 | # | Objection | Verdict |
 |---|---|---|
-| 1 | No security rules for the path from a request to a launched executable | **Partly accepted.** The Leader sent old facts (GhostPlay no longer has an HTTP server). Kept lesson: each project lists its dangerous areas in `.claude/ghosquad.md`. |
+| 1 | No security rules for the path from a request to a launched executable | **Partly accepted.** The Leader sent old facts. Kept lesson: each repo lists its dangerous areas in `<dir>/.ghosquad/repos/<repo>.md`. |
 | 2 | Parallel worktrees share ports, data and processes | **Accepted, changed.** Each project says how to run an isolated instance (data dir, single-instance lock). |
 | 3 | PRs pass Tester alone but break `main` together | **Accepted, simple form.** After each merge, rebase the other PRs and run a smoke test on `main`. |
 | 4 | Design rules have no objective check | **Accepted.** Spacing tokens, a CSS lint, standard components and a fixed screenshot list in each UI brief. |
