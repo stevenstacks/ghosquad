@@ -1,0 +1,32 @@
+. "$GQ_ROOT/scripts/lib/all.sh"
+
+healthy_dir() {
+  d=$(mk_tmp); mkdir -p "$d/.ghosquad" "$d/mem"
+  sed -e "s#<memory path>#$d/mem#" -e 's/^runtime: .*/runtime: plain/' "$GQ_ROOT/templates/profile.solo.md" > "$d/.ghosquad/profile.md"
+  sed -e 's/| on | - | - |/| on | sh | model-x |/' "$GQ_ROOT/templates/models.md" > "$d/.ghosquad/models.md"
+  mkdir -p "$d/agents"; touch "$d/agents/sh.sh"
+  printf '%s\n' "$d"
+}
+health() { GQ_AGENTS_DIR="$1/agents" gq_health "$1"; }
+
+test_health_ok() { d=$(healthy_dir); assert_eq "$(health "$d")" "" "ok"; }
+test_health_no_profile_silent() { d=$(mk_tmp); assert_eq "$(health "$d")" "" "none"; }
+test_health_old_schema() { d=$(healthy_dir); sed 's/^schema: 2/schema: 1/' "$d/.ghosquad/profile.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/profile.md"; assert_contains "$(health "$d")" "schema 1" "old"; }
+test_health_missing_key() { d=$(healthy_dir); grep -v '^backup:' "$d/.ghosquad/profile.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/profile.md"; assert_contains "$(health "$d")" "missing setting: backup" "missing"; }
+test_health_bad_value() { d=$(healthy_dir); sed 's/^backup: .*/backup: sometimes/' "$d/.ghosquad/profile.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/profile.md"; assert_contains "$(health "$d")" "backup" "bad"; }
+test_health_conditional_key_skipped() { d=$(healthy_dir); assert_not_contains "$(health "$d")" "ticket_access" "skip"; }
+test_health_memory_missing() { d=$(healthy_dir); rmdir "$d/mem"; assert_contains "$(health "$d")" "memory folder not found" "mem"; }
+test_health_role_not_set() { d=$(healthy_dir); cp "$GQ_ROOT/templates/models.md" "$d/.ghosquad/models.md"; assert_contains "$(health "$d")" "role leader has no model" "role"; }
+test_health_v1_only() {
+  d=$(mk_tmp); git -C "$d" init -q; mkdir -p "$d/.claude"; echo x > "$d/.claude/ghosquad.md"
+  assert_contains "$(health "$d")" "v0.1" "v1"
+}
+test_detect_pr_host() {
+  d=$(mk_tmp); git -C "$d" init -q; git -C "$d" remote add origin git@bitbucket.org:team/repo-a.git
+  assert_contains "$(cd "$d" && gq_detect)" "pr_host: bitbucket" "host"
+}
+test_scan_groups_repos() {
+  d=$(mk_tmp); mkdir -p "$d/Work/repo-a"; git -C "$d/Work/repo-a" init -q
+  git -C "$d/Work/repo-a" remote add origin https://bitbucket.org/team/repo-a.git
+  assert_contains "$(gq_scan "$d")" "$d/Work	bitbucket.org" "scan"
+}
