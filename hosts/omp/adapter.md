@@ -13,8 +13,8 @@ OMP (oh-my-pi). Built from the docs at omp.sh. Not tested live yet: an OMP user 
 | transcript | experimental |
 | catch_up | no |
 | model_form | any |
-| skill_dir | ~/.omp/agent/skills |
-| rules_file | ~/.omp/agent/AGENTS.md |
+| skill_dir | ${PI_CODING_AGENT_DIR:-~/.omp/agent}/skills |
+| rules_file | ${PI_CODING_AGENT_DIR:-~/.omp/agent}/AGENTS.md |
 
 ## Notes
 

@@ -42,3 +42,11 @@ gq_skill_ref() {
 # Old models.md rows say claude; the host is claude-code.
 gq_agent_host() { [ "$1" = claude ] && echo claude-code || printf '%s\n' "$1"; }
 gq_agent_runner() { printf '%s/%s/agent.sh\n' "$(gq_hosts_dir)" "$(gq_agent_host "$1")"; }
+
+# Path caps may use ${VAR:-default} and ~/.
+gq_host_path() {
+  _v=$(gq_host_cap "$1" "${2:-}") || return 1
+  [ "$_v" = - ] && { echo -; return 0; }
+  _v=$(printf '%s' "$_v" | sed 's#~/#$HOME/#g')
+  eval "printf '%s\n' \"$_v\""
+}

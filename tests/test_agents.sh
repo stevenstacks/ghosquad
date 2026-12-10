@@ -58,3 +58,9 @@ test_agent_runner_maps_old_claude_name() {
   . "$GQ_ROOT/scripts/lib/all.sh"
   assert_eq "$(gq_agent_runner claude)" "$GQ_ROOT/hosts/claude-code/agent.sh" "old name"
 }
+test_opencode_wrapper_falls_back_to_plan() {
+  d=$(mk_tmp); h=$(mk_tmp); mkdir -p "$h/opencode/agents"; touch "$h/opencode/agents/ghosquad-readonly.md"
+  printf '#!/usr/bin/env bash\ncase "$*" in *ghosquad-readonly*) echo "Agent not found" >&2; exit 1;; esac\necho "ARGS:$*"\n' > "$d/opencode"; chmod +x "$d/opencode"
+  out=$(printf 'hi' | XDG_CONFIG_HOME="$h" PATH="$d:$PATH" bash "$GQ_ROOT/hosts/opencode/agent.sh" m)
+  assert_contains "$out" "--agent plan" "fallback"
+}
