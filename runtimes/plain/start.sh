@@ -6,7 +6,13 @@ repo=$1; branch=$2; agent=$3; model=$4; brief=$5; reuse=${6:-}
 wt="${GHOSQUAD_WORKTREES:-$HOME/.ghosquad/worktrees}/$(basename "$repo")/$(printf '%s' "$branch" | tr '/' '-')"
 id="$(date +%Y%m%d%H%M%S)-$$"
 run="$HOME/.ghosquad/runs/$id"; mkdir -p "$run" "$(dirname "$wt")"
-if [ "$reuse" = --reuse ] && [ -d "$wt" ]; then :; else git -C "$repo" worktree add -q "$wt" -b "$branch"; fi
+if [ "$reuse" = --reuse ] && [ -d "$wt" ]; then :
+elif git -C "$repo" show-ref -q --verify "refs/heads/$branch"; then git -C "$repo" worktree add -q "$wt" "$branch"
+else
+  base="${GHOSQUAD_BASE:-}"
+  [ -n "$base" ] || base=$(git -C "$repo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null) || base=HEAD
+  git -C "$repo" worktree add -q "$wt" -b "$branch" "$base"
+fi
 { cat "$brief"; printf '\n\nWrite your report to this exact file: %s/report.md\n' "$run"; } > "$run/brief.md"
 ( cd "$wt" && GHOSQUAD_WORKER=1 GHOSQUAD_RUN_DIR="$run" nohup claude -p --model "$model" \
     --permission-mode acceptEdits --add-dir "$run" \

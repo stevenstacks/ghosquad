@@ -30,3 +30,7 @@ test_scan_groups_repos() {
   git -C "$d/Work/repo-a" remote add origin https://bitbucket.org/team/repo-a.git
   assert_contains "$(gq_scan "$d")" "$d/Work	bitbucket.org" "scan"
 }
+test_health_profile_inside_git_repo() {
+  d=$(healthy_dir); git -C "$d" init -q
+  assert_contains "$(health "$d")" "profile folder is inside a git repo: " "in repo"
+}

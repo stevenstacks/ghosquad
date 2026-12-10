@@ -21,3 +21,35 @@ test_worker_lock_blocks_second() {
   GQ_AGENTS_DIR="$d/agents" bash "$GQ_ROOT/scripts/backup-worker.sh" "$d/mem" "$d/.ghosquad/profile.md"
   assert_contains "$(cat "$d/mem/.queue")" "s1" "still queued"
 }
+. "$GQ_ROOT/scripts/lib/all.sh"
+run_worker() { GQ_AGENTS_DIR="$1/agents" bash "$GQ_ROOT/scripts/backup-worker.sh" "$1/mem" "$1/.ghosquad/profile.md"; }
+test_worker_skips_after_three_failures() {
+  d=$(setup_worker); printf '#!/usr/bin/env bash\ncat >/dev/null\nexit 1\n' > "$d/agents/fake.sh"
+  run_worker "$d"
+  assert_eq "$(gq_state_get "$d/mem/.state" attempts_s1)" "1" "attempt 1"
+  assert_contains "$(cat "$d/mem/.queue")" "s1" "still queued"
+  run_worker "$d"; run_worker "$d"
+  assert_eq "$(gq_state_get "$d/mem/.state" attempts_s1)" "3" "attempt 3"
+  assert_eq "$(cat "$d/mem/.queue")" "" "dropped from queue"
+  assert_contains "$(cat "$d/mem/.skipped")" "s1" "skipped"
+  assert_eq "$(cat "$d/mem/.done")" "" "not done"
+}
+test_worker_keeps_foreign_lock() {
+  d=$(setup_worker)
+  printf '#!/usr/bin/env bash\ncat >/dev/null\necho 1 > "%s/mem/.lock/pid"\nexit 1\n' "$d" > "$d/agents/fake.sh"
+  run_worker "$d"
+  assert_ok test -d "$d/mem/.lock"
+}
+test_worker_takes_over_stale_lock() {
+  d=$(setup_worker); mkdir "$d/mem/.lock"; touch -t 202001010000 "$d/mem/.lock"
+  run_worker "$d"
+  assert_contains "$(cat "$d/mem/.done")" "s1" "done after takeover"
+  assert_ok test ! -d "$d/mem/.lock"
+}
+test_worker_uses_timeout_when_present() {
+  d=$(setup_worker); mkdir "$d/bin"
+  printf '#!/usr/bin/env bash\necho "$@" > "%s/targs"\nshift\nexec "$@"\n' "$d" > "$d/bin/timeout"; chmod +x "$d/bin/timeout"
+  PATH="$d/bin:$PATH" run_worker "$d"
+  assert_contains "$(cat "$d/targs")" "300" "timeout 300"
+  assert_contains "$(cat "$d/mem/.done")" "s1" "still done"
+}

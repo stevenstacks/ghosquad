@@ -18,3 +18,5 @@ jobs:
       - run: git config --global user.email ci@example.com && git config --global user.name ci
       - run: bash scripts/check-generic.sh
       - run: bash tests/run.sh
+      - if: runner.os == 'Linux'
+        run: sudo apt-get install -y dash && printf '{"prompt":"x"}' | dash hooks/run-hook.cmd prompt-submit
