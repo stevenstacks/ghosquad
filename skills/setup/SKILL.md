@@ -10,8 +10,8 @@ description: "Set up Ghosquad: choose team, solo or both, describe the workflow,
 ## Question rules
 
 - **One number per question.** Write `Question 3 of 12`. Never a range (`2-4`) or a list (`3, 6-7`), also not when one dialog shows several questions.
-- Count the questions before you ask the first one (see "Question list"). If a follow-up is needed, give it the next number and raise the total: `Question 6 of 13 (follow-up)`.
-- **One topic per question.** Never put several settings behind one "OK?". The summary at the end is the only place that lists many values.
+- Count the questions before you ask the first one (see "Question list"). If a follow-up is needed, give it the next number and raise the total: `Question 4 of 7 (follow-up)`.
+- **One topic per question.** Never put several settings behind one "OK?". Two exceptions: the workflow assumptions (question 3), where each setting is its own bullet, and the summary.
 - **Never write "I" or "you" for the agent.** Write "Ghosquad" for the agent and "you" for the developer.
 - **Each option says what happens**, in order, in 1–2 short lines: who does what, and when. Not only a label.
 - Explain every emoji, status or term inside the question.
@@ -22,71 +22,50 @@ description: "Set up Ghosquad: choose team, solo or both, describe the workflow,
 
 ## Question list
 
-Make this list first, then count it. Skip a question when the answer is already given in the request or by detection (then only confirm it in the summary).
+Max 10 questions. Ask only what Ghosquad cannot detect or default. Put every detected or default value in the summary, where the person can change it.
 
 | # | Topic | When |
 |---|---|---|
 | 1 | Team, solo or both | always |
-| 2 | Which folder is which | always (confirm the guess) |
-| 3 | Ticket system, and how Ghosquad reads it | team profile |
-| 4 | Ticket statuses in order | team profile, tickets not `none` |
-| 5 | Which status starts QA | team profile, tickets not `none` |
-| 6 | Status comment on the ticket, and its emoji | team profile, tickets not `none` |
-| 7 | Who opens the PR | each profile |
-| 8 | Who merges | each profile |
-| 9 | When testing happens | each profile |
-| 10 | Runtime | always (confirm detection) |
-| 11 | Memory and automatic backup | always |
-| 12 | Vault | always |
-| 13 | Models | always |
-| 14 | Summary | always |
+| 2 | Ticket system, and how Ghosquad reads it | a team profile exists |
+| 3 | Workflow assumptions | always |
+| 4 | Vault | always |
+| 5 | Models | always |
+| 6 | Summary | always |
 
-With "both", questions 7–9 are asked once per profile. Each gets its own number.
+A follow-up gets the next number and raises the total. Stay at 10 or fewer.
 
 ## Questions
 
-**1. Type.** "Is this for team work, solo work, or both?"
+**1. Type.** Run `gq scan "$PWD"` first. If it finds no repos, ask for the folder that holds the code and scan that. Ask "Is Ghosquad for team work, solo work, or both?" and show the scan result. Group repos by parent folder. Guess: a company host or company email → team; a GitHub remote with a personal email → solo. The folder map goes into the summary.
 
-**2. Folders.** Run `gq scan "$PWD"` first. If it finds no repos, ask for the folder that holds your code, and scan that. Group by parent folder. Guess: a company host or company email → team; a GitHub remote with a personal email → solo. Show `<folder> → team (12 repos, bitbucket)` and ask "Correct, or type your own folders?"
-
-**3. Tickets.** Options: Jira / Linear / GitHub Issues / none. Then how Ghosquad reads and comments on a ticket: offer the MCP servers or CLIs that this session already has.
+**2. Tickets.** Options: Jira / Linear / GitHub Issues / none. Then how Ghosquad reads and comments on a ticket: offer the MCP servers or CLIs that this session already has.
 Ghosquad never installs or configures ticket, PR or company tools. Each person sets those up. Setup only records the tool that the person already uses.
 
-**4. Ticket statuses.** "List your ticket statuses in order." Example: `Todo > In Progress > Code Review > Ready for QA > In QA > Done`. Store as `ticket_flow`.
+**3. Workflow assumptions.** Show one bullet list per profile in one question. Start from `<plugin>/templates/profile.<type>.md`. Example for a team profile:
 
-**5. QA status.** "Which status means QA can start?" Offer the statuses from question 4. Store as `qa_status`.
+- Ticket statuses: Todo > In Progress > Code Review > Ready for QA > In QA > Done
+- QA starts at: Ready for QA
+- Ghosquad waits for your yes on the plan and before it opens the PR.
+- Ghosquad opens the PR, then sends you the link.
+- Only you merge. Ghosquad stops after the PR.
+- Testing happens after the merge: you move the ticket to Ready for QA, then Ghosquad tests with you.
+- Ghosquad keeps one Agent Status comment on the ticket: 📝 plan ready, ✅ approved, 🔨 building, 🚀 PR open, 🧪 testing, 🎉 QA passed, ⛔ blocked.
 
-**6. Status comment.** Explain: "Ghosquad keeps one 'Agent Status' comment on each ticket that you give it, and updates that comment at each step." Show the emoji table from `<plugin>/templates/profile.team.md` (section `## Ticket status`), with each emoji mapped to a status from question 4. Options: use it / change some / no comment (`status_comment: false`).
+Options: "Agree (Recommended)" or "Adjust: type what to change". Turn the answer into the keys `ticket_flow`, `qa_status`, `approve`, `pr_create`, `merge`, `tester_when`, `status_comment` and the `## Ticket status` table. Ask one follow-up only if a required key is still unclear.
 
-**7. PR.** Options:
-- "Ghosquad opens the PR (with a CLI or a tool), then sends you the link." → `pr_create: cli`
-- "Ghosquad pushes the branch and gives you a link. You open the PR." → `pr_create: link`
-
-**8. Merge.** Options:
-- "Only you merge. Ghosquad stops after the PR." → `merge: developer` (default for team)
-- "Ghosquad may merge after you say yes." → `merge: ask` (default for solo)
-
-**9. Testing.** Options:
-- "Before merge: Ghosquad tests the PR branch with you. Then you merge." → `tester_when: before_merge`
-- "After merge: you merge and move the ticket to `<qa_status>`. Then Ghosquad tests with you." → `tester_when: after_merge`
-- "No Tester: Ghosquad gives you a short test list." → tester role off
-
-**10. Runtime.** Run `gq detect`. `hc` → herdr, `orca` → orca, none → plain. Ask for a yes.
-
-**11. Memory.** Default `<dir>/.ghosquad/memory`. Then: "Back up Ghosquad sessions automatically?" Default `ghosquad`. Not used: `manual`.
-
-**12. Vault.** "Do you want a copy of memory in a notes vault? Give the vault folder, or press Enter for off."
+**4. Vault.** "Do you want a copy of memory in a notes vault? Give the vault folder, or press Enter for off."
 - If the vault has its own rules file (`CLAUDE.md` or `README.md` at its root), read it. Suggest a folder that fits its rules, for example a calendar or log area. Never suggest a folder that the rules reserve for the person's own notes.
 - One vault for several profiles: each profile gets its own subfolder, for example `<vault>/<area>/Ghosquad/<profile name>`.
 - After setup, offer to add one line to the vault rules file that says Ghosquad writes to that folder.
 
-**13. Models.**
+**5. Models.**
 - Use the agents from `gq detect`. List models with the agent's own command only for detected agents (for example `opencode models`).
-- Find the plans and their quota. If you cannot, ask "Which AI plans do you pay for?"
+- Find the plans and their quota. If you cannot, ask "Which AI plans do you pay for?" as a follow-up.
 - Offer **A. Recommended**, **B. Cheap** and **C. Manual**. Apply the rules in the Roles table of `<plugin>/templates/schema.md`. Each option shows the full table: role, agent, model.
 - Every role except the Leader can be off.
 
-**14. Summary.** Show every value for each profile in one table, including template defaults. Ask "Change anything?"
+**6. Summary.** Show every value for each profile in one table: folder map, runtime (from `gq detect`: `hc` → herdr, `orca` → orca, none → plain), PR host (from `gq detect`), branch pattern, memory folder (default `<dir>/.ghosquad/memory`), backup (`ghosquad`), and the answers above. Ask "Change anything?"
 
 ## Write
 
