@@ -1,7 +1,7 @@
 {
   "name": "ghosquad",
   "displayName": "Ghosquad",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "A small agent team: a Leader plans with you, Builders code in worktrees, an Inspector and a Tester check the work, and a Writer keeps memory. Any model, any runtime.",
   "author": { "name": "stevenstacks", "url": "https://github.com/stevenstacks" },
   "repository": "https://github.com/stevenstacks/ghosquad",
