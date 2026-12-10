@@ -24,6 +24,12 @@ case "$cmd" in
       add-missing) gq_role_add_missing "$m" ;;
       *) echo "usage: gq role list|get <role>|set <role> on|off [agent model]|add-missing" >&2; exit 2 ;;
     esac ;;
+  memory) p=$(need_profile) && gq_memory_dir "$p" ;;
+  memory-init) p=$(need_profile) && m=$(gq_memory_dir "$p") && gq_memory_init "$m" ;;
+  state) p=$(need_profile) && m=$(gq_memory_dir "$p") || exit 1
+    case "$1" in get) gq_state_get "$m/.state" "$2" ;; set) gq_state_set "$m/.state" "$2" "$3" ;; esac ;;
+  backup-counted) p=$(need_profile) && gq_backup_counted "$(gq_memory_dir "$p")" ;;
+  vault-synced) p=$(need_profile) && gq_vault_synced "$(gq_memory_dir "$p")" ;;
   help) sed -n 's/^  \([a-z-]*\)).*/\1/p' "$0" | tr '\n' ' '; echo ;;
   *) echo "Unknown command: $cmd. Run: gq help" >&2; exit 2 ;;
 esac

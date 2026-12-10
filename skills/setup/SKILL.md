@@ -38,7 +38,7 @@ description: "Set up Ghosquad: choose team, solo or both, describe the workflow,
 10. **Write.** For each profile folder:
     - `<dir>/.ghosquad/profile.md` with `schema:` from `gq schema version`.
     - `<dir>/.ghosquad/models.md` from `<plugin>/templates/models.md`, then `gq role set <role> on|off <agent> <model>` for each role.
-    - Create the memory folder and the vault folder if they do not exist (ask first).
+    - Create the vault folder if it does not exist (ask first). Run `gq memory-init` in each profile folder. It creates the memory layout and the `.since` mark, so the backup never summarizes sessions from before setup.
 11. **Check.** Run `gq health` in each folder. Show the result and the next step: "Run `/ghosquad <request>`."
 
 `<dir>/.ghosquad/` is outside every repo. Never write Ghosquad files into a repo.
