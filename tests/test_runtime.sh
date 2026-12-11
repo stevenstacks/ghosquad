@@ -29,6 +29,12 @@ test_runtime_path_value_fails() {
   GQ_RUNTIMES_DIR="$d/runtimes"
   assert_fails gq_runtime_cap wait ../evil
 }
+test_runtime_env_unlisted_fails() { assert_fails env GHOSQUAD_RUNTIME=../x bash "$GQ_ROOT/scripts/gq" runtime; }
+test_runtime_profile_unlisted_fails() {
+  d=$(rt_profile ../x); cd "$d" || return
+  assert_fails bash "$GQ_ROOT/scripts/gq" runtime
+  assert_eq "$(gq_runtime 2>&1)" "Unknown runtime: ../x" "message"
+}
 test_runtime_env_wins() { d=$(rt_profile orca); assert_eq "$(cd "$d" && GHOSQUAD_RUNTIME=herdr gq_runtime)" "herdr" "env"; }
 test_runtime_from_profile() {
   d=$(rt_profile orca); assert_eq "$(cd "$d" && bash "$GQ_ROOT/scripts/gq" runtime)" "orca" "profile"

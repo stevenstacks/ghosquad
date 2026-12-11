@@ -8,11 +8,12 @@ gq_runtimes() {
 
 gq_runtime_for_cli() { gq_runtimes | awk -v c="$1" '$2 == c { print $1; f = 1; exit } END { exit !f }'; }
 
+gq_runtime_listed() { gq_runtimes | R="$1" awk '$1 == ENVIRON["R"] { f = 1 } END { exit !f }'; }
+
 # gq_runtime_cap <cap> [runtime]
 gq_runtime_cap() {
-  _rt=${2:-$(gq_runtime)}
-  # The Leader runs adapter commands, so allow listed names only.
-  gq_runtimes | R="$_rt" awk '$1 == ENVIRON["R"] { f = 1 } END { exit !f }' || return 1
+  _rt=${2:-$(gq_runtime)} || return 1
+  gq_runtime_listed "$_rt" || return 1
   [ -f "$(gq_runtimes_dir)/$_rt/adapter.md" ] || return 1
   awk -F'|' -v k="$1" '
     /^## Capabilities/ { s = 1; next } /^## / { s = 0 }
@@ -23,7 +24,10 @@ gq_runtime_cap() {
 
 # Only the profile decides, so detect can never override it.
 gq_runtime() {
-  [ -n "${GHOSQUAD_RUNTIME:-}" ] && { printf '%s\n' "$GHOSQUAD_RUNTIME"; return 0; }
-  _p=$(gq_find_profile "$PWD") && _v=$(gq_get "$_p" runtime) && [ -n "$_v" ] && { printf '%s\n' "$_v"; return 0; }
-  echo plain
+  _v=${GHOSQUAD_RUNTIME:-}
+  [ -n "$_v" ] || { _p=$(gq_find_profile "$PWD") && _v=$(gq_get "$_p" runtime); } || _v=
+  [ -n "$_v" ] || _v=plain
+  # The Leader runs adapter commands, so allow listed names only.
+  gq_runtime_listed "$_v" || { echo "Unknown runtime: $_v" >&2; return 1; }
+  printf '%s\n' "$_v"
 }
