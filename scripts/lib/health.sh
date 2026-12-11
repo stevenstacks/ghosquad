@@ -30,6 +30,9 @@ EOT
   if _m=$(gq_get "$_prof" memory); then
     [ -d "$(expand_home "$(to_posix "$_m")")" ] || echo "memory folder not found: $_m"
   fi
+  if gq_sync_on "$_prof" && _md=$(gq_memory_dir "$_prof") && [ -d "$_md" ]; then
+    gq_sync_repo "$_md" || echo "sync is git but memory is not in a git repo"
+  fi
   if _vault=$(gq_get "$_prof" vault) && [ "$_vault" != off ]; then
     [ -d "$(expand_home "$(to_posix "$_vault")")" ] || echo "vault folder not found: $_vault"
   fi

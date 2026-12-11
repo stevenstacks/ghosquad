@@ -162,7 +162,7 @@ Memory is plain markdown. There is no database.
 ```
 <memory>/
   index.md            table of contents, read first
-  log/YYYY-MM-DD.md   a few lines per session
+  log/YYYY-MM-DD.md   a few lines per session (with a device name when synced)
   wiki/decisions.md   decision and reason
   wiki/lessons.md     repeated mistakes
 ```
@@ -175,6 +175,25 @@ Memory is plain markdown. There is no database.
 - Vault sync is optional and one-way. `/ghosquad backup vault` writes one digest note into your
   vault. After 5 backups without a sync, Ghosquad shows a reminder. Run
   `/ghosquad backup reminder-off` to stop it.
+
+## Memory sync
+
+Memory can follow you across devices through git. It is off by default (`sync: off`).
+
+**Update every device before `sync: git`.** An older plugin version never pushes.
+
+1. Put the memory folder in a git repo with an upstream branch, for example a notes repo.
+2. Clone that repo on each device.
+3. Set `sync: git` in each profile.
+4. Optional: write a short device name into `~/.config/ghosquad/device`. The default is the host name.
+
+- Session start pulls. The Writer and `/ghosquad backup` push.
+- Each device writes its own log: `log/<date>-<device>.md`.
+- Ghosquad commits only `index.md`, `log/*.md` and `wiki/*.md`, with a `memory:` subject.
+- It does not push when other local commits wait for a push.
+- When two devices add lines to one file, Ghosquad keeps both.
+- It never stashes or resets your files. A sync problem never blocks the session. The next start shows it once.
+- Ghosquad also keeps local state in dot files in the memory folder. Add them to `.gitignore`.
 
 ## Rules the squad follows
 

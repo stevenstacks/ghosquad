@@ -54,11 +54,12 @@ gq_transcript_text() {
 gq_write_summary() {
   case "$3" in *LOG:*) ;; *) return 1 ;; esac
   _day=$(date +%Y-%m-%d)
+  _log=$(gq_log_name "${4:-}" "$_day")
   _sec() { printf '%s\n' "$2" | awk -v s="$1:" '$0 == s { on = 1; next } /^[A-Z]+:$/ { on = 0 } on && /^- / && $0 != "- none"'; }
-  { printf '\n## %s session %s\n' "$(date +%H:%M)" "$(printf '%s' "$2" | cut -c1-8)"; _sec LOG "$3"; } >> "$1/log/$_day.md"
+  { printf '\n## %s session %s\n' "$(date +%H:%M)" "$(printf '%s' "$2" | cut -c1-8)"; _sec LOG "$3"; } >> "$1/log/$_log.md"
   _sec DECISIONS "$3" | sed "s/^- /- $_day: /" >> "$1/wiki/decisions.md"
   _sec LESSONS "$3" | sed "s/^- /- $_day: /" >> "$1/wiki/lessons.md"
-  grep -qF "log/$_day.md" "$1/index.md" || printf -- '- [%s](log/%s.md)\n' "$_day" "$_day" >> "$1/index.md"
+  grep -qF "log/$_log.md" "$1/index.md" || printf -- '- [%s](log/%s.md)\n' "$_log" "$_log" >> "$1/index.md"
 }
 
 gq_backup_counted() {
@@ -101,3 +102,133 @@ gq_writer_off() {
   _r=$(gq_role_row "$(dirname "$1")/models.md" writer) || return 1
   [ "${_r%% *}" = off ]
 }
+
+gq_sync_on() { [ "$(gq_get "$1" sync)" = git ]; }
+
+gq_device() {
+  local n
+  n=$(head -n 1 "$(gq_config_dir)/device" 2>/dev/null)
+  [ -n "$n" ] || n=$(uname -n)
+  n=$(printf '%s' "$n" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' | sed 's/--*/-/g; s/^-//; s/-$//')
+  printf '%s\n' "${n:-device}"
+}
+
+# gq_log_name <profile.md> <day>: one log per device stops conflicts.
+gq_log_name() {
+  if [ -n "$1" ] && gq_sync_on "$1"; then printf '%s-%s\n' "$2" "$(gq_device)"; else printf '%s\n' "$2"; fi
+}
+
+# A hook must not hit another repo or wait for a password.
+gq_git() (
+  # Git Bash does not convert a path with [ for git -C.
+  cd "$1" || exit 1; shift
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
+  export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
+  run=git
+  case " $* " in *" fetch "*|*" push "*)
+    [ -n "${GIT_SSH_COMMAND:-}" ] || git config core.sshCommand >/dev/null || export GIT_SSH_COMMAND='ssh -o BatchMode=yes'
+    timeout 60 true >/dev/null 2>&1 && run='timeout 60 git' ;;
+  esac
+  # User config must not stash or move other branches.
+  $run -c merge.autoStash=false -c rebase.autoStash=false -c rebase.updateRefs=false -c submodule.recurse=false "$@" </dev/null
+)
+
+gq_sync_repo() { [ "$(gq_git "$1" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]; }
+
+gq_sync_fail() { gq_state_set "$1/.state" sync_error "$2"; gq_state_set "$1/.state" sync_error_seen 0; return 1; }
+
+# Returns 3 when another sync runs.
+gq_sync_locked() {
+  local rc lock="$1/.sync.lock"
+  if ! mkdir "$lock" 2>/dev/null; then
+    [ -n "$(find "$lock" -maxdepth 0 -mmin +10 2>/dev/null)" ] || return 3
+    rmdir "$lock" 2>/dev/null; mkdir "$lock" 2>/dev/null || return 3
+  fi
+  "$2" "$1"; rc=$?
+  rmdir "$lock" 2>/dev/null
+  return $rc
+}
+
+gq_sync_only_memory() {
+  local subjects
+  subjects=$(gq_git "$1" log --format=%s '@{u}..HEAD') || return 1
+  ! printf '%s\n' "$subjects" | grep -v '^memory:' | grep -q .
+}
+
+# Returns 1 for changes outside memory, 2 for a failed rebase.
+gq_sync_rebase() {
+  local dirty pat attr file rc=0
+  dirty=$(gq_git "$1" status --porcelain --untracked-files=no -- ':/' \
+    ':(exclude,glob)index.md' ':(exclude,glob)log/*.md' ':(exclude,glob)wiki/*.md') || return 1
+  [ -z "$dirty" ] || return 1
+  pat=$(gq_git "$1" rev-parse --show-prefix | sed -e 's/[][*?\\]/\\&/g' -e 's/[\\"]/\\&/g')
+  attr=$(mktemp 2>/dev/null || mktemp -t gq) || return 2
+  # Memory is append only, so keep both sides.
+  for file in index.md 'log/*.md' 'wiki/*.md'; do printf '"/%s%s" merge=union\n' "$pat" "$file"; done > "$attr"
+  gq_git "$1" -c core.attributesFile="$attr" rebase '@{u}' >/dev/null 2>&1 \
+    || { gq_git "$1" rebase --abort >/dev/null 2>&1; rc=2; }
+  rm -f "$attr"
+  return $rc
+}
+
+gq_sync_rebase_or_fail() {
+  gq_sync_rebase "$1"
+  case $? in
+    0) return 0 ;;
+    1) gq_sync_fail "$1" "other files in the repo have changes, so no rebase" ;;
+    *) gq_sync_fail "$1" "rebase failed; resolve it by hand in the memory repo" ;;
+  esac
+}
+
+gq_sync_pull_run() {
+  gq_git "$1" rev-parse '@{u}' >/dev/null 2>&1 || { gq_sync_fail "$1" "the branch has no upstream"; return 1; }
+  gq_git "$1" fetch -q >/dev/null 2>&1 || { gq_sync_fail "$1" "pull failed: cannot reach the remote"; return 1; }
+  gq_git "$1" merge --ff-only -q '@{u}' >/dev/null 2>&1 && return 0
+  if [ "$(gq_git "$1" rev-list --count '@{u}..HEAD')" -gt 0 ] && [ "$(gq_git "$1" rev-list --count 'HEAD..@{u}')" -gt 0 ] \
+     && gq_sync_only_memory "$1"; then
+    gq_sync_rebase_or_fail "$1"
+  else
+    gq_sync_fail "$1" "pull failed: a local file or commit blocks a fast-forward"
+  fi
+}
+
+gq_sync_send() {
+  local branch remote ref
+  branch=$(gq_git "$1" symbolic-ref --short HEAD) || return 1
+  remote=$(gq_git "$1" config "branch.$branch.remote") || return 1
+  ref=$(gq_git "$1" config "branch.$branch.merge") || return 1
+  gq_git "$1" push -q --no-follow-tags --recurse-submodules=no "$remote" "HEAD:$ref" >/dev/null 2>&1
+}
+
+gq_sync_push_run() {
+  local f
+  gq_git "$1" rev-parse '@{u}' >/dev/null 2>&1 || { gq_sync_fail "$1" "the branch has no upstream"; return 1; }
+  set -- "$1"
+  while IFS= read -r -d '' f; do
+    case "$f" in
+      .*|*/.*|log/*/*|wiki/*/*) ;;
+      index.md|log/*.md|wiki/*.md) set -- "$@" "$f" ;;
+    esac
+  done < <(gq_git "$1" ls-files -z --cached --others --exclude-standard -- index.md log wiki)
+  local mem=$1; shift
+  if [ $# -gt 0 ]; then
+    gq_git "$mem" --literal-pathspecs add -- "$@" >/dev/null 2>&1 || { gq_sync_fail "$mem" "git add failed"; return 1; }
+    if ! gq_git "$mem" --literal-pathspecs diff --cached --quiet -- "$@"; then
+      gq_git "$mem" --literal-pathspecs commit -q -m "memory: $(gq_device) $(date +%Y-%m-%d)" -- "$@" >/dev/null 2>&1 \
+        || { gq_sync_fail "$mem" "git commit failed"; return 1; }
+    fi
+  fi
+  [ "$(gq_git "$mem" rev-list --count '@{u}..HEAD')" = 0 ] && return 0
+  gq_sync_only_memory "$mem" || { gq_sync_fail "$mem" "not pushed: some local commits are not memory commits"; return 1; }
+  if ! gq_sync_send "$mem"; then
+    gq_git "$mem" fetch -q >/dev/null 2>&1 || { gq_sync_fail "$mem" "push failed: cannot reach the remote"; return 1; }
+    gq_sync_only_memory "$mem" || { gq_sync_fail "$mem" "not pushed: some local commits are not memory commits"; return 1; }
+    gq_sync_rebase_or_fail "$mem" || return 1
+    gq_sync_send "$mem" || { gq_sync_fail "$mem" "push was rejected"; return 1; }
+  fi
+  gq_state_set "$mem/.state" sync_error ""
+}
+
+# Callers check gq_sync_on first.
+gq_sync_pull() { gq_sync_repo "$1" || return 0; gq_sync_locked "$1" gq_sync_pull_run; }
+gq_sync_push() { gq_sync_repo "$1" || return 0; gq_sync_locked "$1" gq_sync_push_run; }

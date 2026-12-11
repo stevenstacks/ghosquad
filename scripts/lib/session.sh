@@ -27,6 +27,8 @@ gq_start() {
   fi
   _prof=$(gq_find_profile "$_cwd") || return 0
   _m=$(gq_mem_of "$_cwd") || return 0
+  # Pull first, so init does not make files git must add.
+  gq_sync_on "$_prof" && gq_sync_pull "$_m"
   gq_memory_init "$_m"
   _mode=$(gq_get "$_prof" backup || echo ghosquad)
   if [ "$_mode" != manual ] && ! gq_writer_off "$_prof" && [ "$(gq_host_cap catch_up "$_host")" = yes ] \
@@ -40,6 +42,13 @@ gq_start() {
   if [ -n "$_err" ]; then
     echo "Auto backup failed on $_err. Run /ghosquad backup in that session next time."
     gq_state_set "$_m/.state" backup_error ""
+  fi
+  if gq_sync_on "$_prof" && [ "$(gq_state_get "$_m/.state" sync_error_seen)" != 1 ]; then
+    _err=$(gq_state_get "$_m/.state" sync_error)
+    if [ -n "$_err" ]; then
+      echo "Memory sync failed: $_err. Run /ghosquad backup to try again."
+      gq_state_set "$_m/.state" sync_error_seen 1
+    fi
   fi
   _vault=$(gq_get "$_prof" vault || echo off)
   [ "$_vault" != off ] && gq_vault_reminder "$_m"

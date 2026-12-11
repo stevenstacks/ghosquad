@@ -35,7 +35,7 @@ while IFS="$tab" read -r sid tp host; do
     printf '%s\n' "$sid" >> "$mem/.skipped"; continue
   fi
   out=$( { cat "$GQ_ROOT/scripts/prompts/writer-summary.md"; printf '%s\n' "$text"; } \
-    | ( cd "${TMPDIR:-/tmp}" && run_agent ) ) && gq_write_summary "$mem" "$sid" "$out" && {
+    | ( cd "${TMPDIR:-/tmp}" && run_agent ) ) && gq_write_summary "$mem" "$sid" "$out" "$prof" && {
     printf '%s\t%s\n' "$sid" "$tp" >> "$mem/.done"
     gq_backup_counted "$mem"
     continue
@@ -48,3 +48,5 @@ done < "$mem/.queue"
 awk -F'\t' -v q="$mem/.queue" 'FILENAME != q { d[$1] = 1; next } !($1 in d)' "$mem/.done" "$mem/.skipped" "$mem/.queue" > "$mem/.queue.tmp" \
   && mv "$mem/.queue.tmp" "$mem/.queue"
 rm -f "$mem/.err"
+gq_sync_on "$prof" && gq_sync_push "$mem"
+exit 0

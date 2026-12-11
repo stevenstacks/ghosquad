@@ -11,11 +11,12 @@ Never write secrets, tokens, customer data or copied code into memory or the vau
 
 ## No argument: back up this session
 
-1. Write 5–10 lines for this session into `<memory>/log/YYYY-MM-DD.md` under `## HH:MM session`.
+1. Run `gq log-file`. It prints today's log file. Write 5–10 lines for this session into that file under `## HH:MM session`.
 2. Move lasting facts: decisions with reasons into `wiki/decisions.md`, repeated mistakes into `wiki/lessons.md`. A topic that shows up 2–3 times gets its own `wiki/<topic>.md`.
 3. Update `index.md`: one line per new log day or wiki page.
 4. Run `gq backup-counted`.
 5. Run `gq mark-done "$(gq session-id)"`. If `gq session-id` prints nothing, skip this step and say so in one line.
+6. Run `gq sync`. If `sync` is `off`, it does nothing. If it prints an error, show the line to the developer. Do not run other git commands to repair it unless the developer asks.
 
 ## `vault`
 
