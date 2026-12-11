@@ -22,6 +22,11 @@ gq_health() {
 $(gq_schema_keys)
 EOT
 
+  if _ge=$(gq_get "$_prof" git_email) && [ "$_ge" != off ] && git -C "$_start" rev-parse --show-toplevel >/dev/null 2>&1; then
+    _cur=$(git -C "$_start" config user.email)
+    [ "$_cur" = "$_ge" ] || echo "git email is ${_cur:-not set}, profile wants $_ge"
+  fi
+
   if _m=$(gq_get "$_prof" memory); then
     [ -d "$(expand_home "$(to_posix "$_m")")" ] || echo "memory folder not found: $_m"
   fi
@@ -51,5 +56,18 @@ EOT
     esac
     [ "$_r" = writer ] && [ ! -f "$(gq_agent_runner "$2")" ] && echo "role writer: agent $2 has no one-shot runner"
   done
+  return 0
+}
+
+gq_health_all() {
+  _list="$(gq_config_dir)/profiles.txt"
+  [ -s "$_list" ] || { echo "no profiles listed (run setup)"; return 0; }
+  while IFS= read -r _line || [ -n "$_line" ]; do
+    _line=${_line%$'\r'}
+    [ -n "$_line" ] || continue
+    [ -f "$_line/.ghosquad/profile.md" ] || { echo "profile not found: $_line"; continue; }
+    _out=$(gq_health "$_line" </dev/null)
+    [ -n "$_out" ] && printf '%s:\n%s\n' "$_line" "$_out"
+  done < "$_list"
   return 0
 }

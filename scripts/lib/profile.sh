@@ -90,3 +90,16 @@ gq_role_add_missing() {
 gq_role_migrate() {
   awk -F'|' -v OFS='|' 'NF >= 6 { x = $4; gsub(/^[ \t]+|[ \t]+$/, "", x); if (x == "claude") $4 = " claude-code " } { print }' "$1" > "$1.tmp.$$" && mv "$1.tmp.$$" "$1"
 }
+
+gq_config_dir() { printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/ghosquad"; }
+
+# gq_profiles_add [dir]: lists the profile folder once.
+gq_profiles_add() {
+  _p=$(gq_find_profile "${1:-$PWD}") || return 1
+  _d=$(cd "$(dirname "$_p")/.." && pwd) || return 1
+  _f="$(gq_config_dir)/profiles.txt"
+  mkdir -p "$(gq_config_dir)" || return 1
+  [ -f "$_f" ] && tr -d '\r' < "$_f" | grep -qxF "$_d" && return 0
+  [ -s "$_f" ] && [ -n "$(tail -c 1 "$_f")" ] && echo >> "$_f"
+  printf '%s\n' "$_d" >> "$_f"
+}

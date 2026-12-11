@@ -1,5 +1,5 @@
 ---
-schema: 4
+schema: 5
 name: work
 type: team
 runtime: plain
@@ -20,6 +20,9 @@ tester_when: after_merge
 memory: "<memory path>"
 backup: ghosquad
 vault: off
+decide: ask
+sync: off
+git_email: off
 ---
 
 # Rules

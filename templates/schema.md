@@ -1,4 +1,4 @@
-schema: 4
+schema: 5
 
 # Ghosquad schema
 
@@ -29,6 +29,9 @@ Scripts read the tables below. Keep the column order.
 | memory | 2 | * | - | - | Where does Ghosquad keep memory? |
 | backup | 2 | ghosquad,all,manual | - | manual | Which sessions does Ghosquad back up? |
 | vault | 2 | * | - | off | Do you also want a copy in a notes vault? Give a path, or off. |
+| decide | 5 | ask,auto | - | ask | Does Ghosquad ask you at each choice (ask), or decide safe choices alone (auto)? |
+| sync | 5 | git,off | - | off | Does Ghosquad sync memory between your devices with git (git), or not (off)? Update every device before you set git. |
+| git_email | 5 | * | - | off | Which git email do the repos of this profile use? Give the email, or off. |
 
 ## Roles
 

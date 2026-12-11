@@ -1,5 +1,5 @@
 ---
-schema: 4
+schema: 5
 name: personal
 type: solo
 runtime: plain
@@ -15,6 +15,9 @@ tester_when: before_merge
 memory: "<memory path>"
 backup: ghosquad
 vault: off
+decide: ask
+sync: off
+git_email: off
 ---
 
 # Rules
