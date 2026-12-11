@@ -5,6 +5,19 @@ Orca starts each worker with its own env, so `GHOSQUAD_HOST` is not needed.
 
 Add `--json` to each command. Write long text to a file and pass `--spec-file` or `--body-file`.
 
+## Capabilities
+
+| cap | value |
+|---|---|
+| cli | orca |
+| agents | any |
+| wait | wake |
+| send | message |
+| worktree | runtime |
+| report | message |
+| nested | yes |
+| pane | yes |
+
 ## start worker
 Once per feature. Save `runId`. Orca binds the run to your terminal.
     orca orchestration run-create --objective "<feature>" --json

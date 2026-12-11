@@ -29,10 +29,9 @@ EOT
     [ -d "$(expand_home "$(to_posix "$_vault")")" ] || echo "vault folder not found: $_vault"
   fi
 
-  case "$(gq_get "$_prof" runtime)" in
-    herdr) command -v hc >/dev/null 2>&1 || echo "runtime herdr: hc is not installed" ;;
-    orca) command -v orca >/dev/null 2>&1 || echo "runtime orca: orca is not installed" ;;
-  esac
+  if _rn=$(gq_get "$_prof" runtime) && [ -n "$_rn" ] && _cli=$(gq_runtime_cap cli "$_rn") && [ "$_cli" != - ]; then
+    command -v "$_cli" >/dev/null 2>&1 || echo "runtime $_rn: $_cli is not installed"
+  fi
 
   _models="$_dir/models.md"
   [ -f "$_models" ] || { echo "models.md not found"; return 0; }

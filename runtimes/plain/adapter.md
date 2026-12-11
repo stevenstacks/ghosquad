@@ -4,6 +4,19 @@
 
 No extra tool. Builders run as background `claude -p` processes. Only the claude-code agent is supported.
 
+## Capabilities
+
+| cap | value |
+|---|---|
+| cli | - |
+| agents | claude-code |
+| wait | poll |
+| send | restart |
+| worktree | script |
+| report | file |
+| nested | no |
+| pane | no |
+
 ## start worker
     bash "<plugin>/runtimes/plain/start.sh" <repo> <branch> claude-code <model> <brief.md>
 It prints a run id. The run folder is `$HOME/.ghosquad/runs/<id>/`. The script adds the report path to the brief.
