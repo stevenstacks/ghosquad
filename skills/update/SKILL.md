@@ -13,7 +13,7 @@ Run `gq health`. Show each line. Change nothing. Stop.
 
 ## Full mode
 
-1. Run `gq health`. If it prints `healthy`, say so and stop.
+1. Run `gq health`. If it prints `healthy`, say so and stop. If it prints `no Ghosquad profile here`, run the `setup` skill and stop.
 2. **v0.1 setup.** If the health check reports a v0.1 config:
    - Read `.claude/ghosquad.md` and `.claude/ghosquad.local.md`.
    - Ask where the profile folder goes (default: the parent folder of the repo).
