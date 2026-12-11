@@ -120,3 +120,31 @@ test_mark_done_moves_id_out_of_queue() {
   gq_mark_done "$m" s1
   assert_eq "$(grep -c '^s1' "$m/.done")" "1" "once"
 }
+test_write_summary_topics() {
+  m="$(mk_tmp)/mem"; gq_memory_init "$m"; day=$(date +%Y-%m-%d)
+  printf '# build\n\n- old' > "$m/wiki/build.md"
+  gq_write_summary "$m" sid1 "LOG:
+- x
+TOPICS:
+- build: uses make
+- new-page: first fact: with colon
+- ../x: bad
+- a/b: bad
+- Upper: bad
+- .hidden: bad
+- : bad
+- none"
+  assert_eq "$(cat "$m/wiki/build.md")" "# build
+
+- old
+- $day: uses make" "append"
+  assert_eq "$(cat "$m/wiki/new-page.md")" "# new-page
+
+- $day: first fact: with colon" "new page"
+  assert_contains "$(cat "$m/index.md")" "## Wiki
+- [new-page](wiki/new-page.md)" "index in wiki part"
+  assert_eq "$(ls -A "$m/wiki" | tr '\n' ' ')" "build.md decisions.md lessons.md new-page.md " "bad slugs dropped"
+  assert_ok test ! -e "$m/x.md"
+  assert_not_contains "$(cat "$m/index.md")" "bad" "no index line"
+  assert_not_contains "$(cat "$m/log/$day.md")" "uses make" "not in log"
+}

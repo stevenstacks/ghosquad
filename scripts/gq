@@ -16,9 +16,18 @@ case "$cmd" in
   profile) gq_find_profile "${1:-$PWD}" ;;
   dir) p=$(need_profile) && dirname "$p" ;;
   get) p=$(need_profile) && gq_get "$p" "$1" ;;
-  health) out=$(gq_health "${1:-$PWD}")
-    [ -z "$out" ] && ! gq_find_profile "$(to_posix "${1:-$PWD}")" >/dev/null && { echo "no Ghosquad profile here (run setup)"; exit 1; }
+  health)
+    if [ "${1:-}" = --all ]; then
+      out=$(gq_health_all)
+    else
+      out=$(gq_health "${1:-$PWD}")
+      [ -z "$out" ] && ! gq_find_profile "$(to_posix "${1:-$PWD}")" >/dev/null && { echo "no Ghosquad profile here (run setup)"; exit 1; }
+    fi
     [ -z "$out" ] && echo "healthy" || { echo "$out"; exit 1; } ;;
+  profiles) case "${1:-}" in
+      add) gq_profiles_add "${2:-}" || { echo "No Ghosquad profile found. Run /ghosquad setup." >&2; exit 1; } ;;
+      *) echo "usage: gq profiles add [dir]" >&2; exit 2 ;;
+    esac ;;
   detect) gq_detect ;;
   scan) gq_scan "$@" ;;
   root) printf '%s\n' "$GQ_ROOT" ;;
@@ -59,6 +68,16 @@ case "$cmd" in
   backup-counted) p=$(need_profile) && gq_backup_counted "$(gq_memory_dir "$p")" ;;
   vault-synced) p=$(need_profile) && gq_vault_synced "$(gq_memory_dir "$p")" ;;
   mark-done) p=$(need_profile) && gq_mark_done "$(gq_memory_dir "$p")" "$1" ;;
+  log-file) p=$(need_profile) && m=$(gq_memory_dir "$p") && printf '%s/log/%s.md\n' "$m" "$(gq_log_name "$p" "$(date +%Y-%m-%d)")" ;;
+  sync) p=$(need_profile) && m=$(gq_memory_dir "$p") || exit 1
+    gq_sync_on "$p" || { echo "sync is off"; exit 0; }
+    gq_sync_repo "$m" || { echo "memory is not in a git repo"; exit 0; }
+    gq_sync_push "$m"
+    case $? in
+      0) echo "memory synced" ;;
+      3) echo "another sync runs; try again"; exit 1 ;;
+      *) gq_state_get "$m/.state" sync_error; exit 1 ;;
+    esac ;;
   help) sed -n 's/^  \([a-z-]*\)).*/\1/p' "$0" | tr '\n' ' '; echo ;;
   *) echo "Unknown command: $cmd. Run: gq help" >&2; exit 2 ;;
 esac

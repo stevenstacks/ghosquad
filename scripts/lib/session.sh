@@ -27,22 +27,30 @@ gq_start() {
   fi
   _prof=$(gq_find_profile "$_cwd") || return 0
   _m=$(gq_mem_of "$_cwd") || return 0
-  gq_memory_init "$_m"
+  gq_memory_hook_init "$_prof" "$_m"
   _mode=$(gq_get "$_prof" backup || echo ghosquad)
   if [ "$_mode" != manual ] && ! gq_writer_off "$_prof" && [ "$(gq_host_cap catch_up "$_host")" = yes ] \
      && [ -n "$_tp" ] && [ -d "$(dirname "$_tp")" ]; then
     gq_catch_up "$_m" "$_mode" "$(dirname "$_tp")" "$_sid"
-  fi
-  if [ -s "$_m/.queue" ] && [ -z "${GHOSQUAD_NO_WORKER:-}" ]; then
-    nohup bash "$GQ_ROOT/scripts/backup-worker.sh" "$_m" "$_prof" >/dev/null 2>&1 &
   fi
   _err=$(gq_state_get "$_m/.state" backup_error)
   if [ -n "$_err" ]; then
     echo "Auto backup failed on $_err. Run /ghosquad backup in that session next time."
     gq_state_set "$_m/.state" backup_error ""
   fi
+  if gq_sync_on "$_prof" && [ "$(gq_state_get "$_m/.state" sync_error_seen)" != 1 ]; then
+    _err=$(gq_state_get "$_m/.state" sync_error)
+    if [ -n "$_err" ]; then
+      echo "Memory sync failed: $_err. Run /ghosquad backup to try again."
+      gq_state_set "$_m/.state" sync_error_seen 1
+    fi
+  fi
   _vault=$(gq_get "$_prof" vault || echo off)
   [ "$_vault" != off ] && gq_vault_reminder "$_m"
+  # Network git can outlive the hook timeout. Start last: both write .state.
+  if [ -z "${GHOSQUAD_NO_WORKER:-}" ] && { [ -s "$_m/.queue" ] || gq_sync_on "$_prof"; }; then
+    nohup bash "$GQ_ROOT/scripts/backup-worker.sh" "$_m" "$_prof" </dev/null >/dev/null 2>&1 &
+  fi
   return 0
 }
 
@@ -70,6 +78,6 @@ gq_end() {
     *) grep -qxF "$2" "$_m/.used" 2>/dev/null \
          || { [ "$4" = claude-code ] && gq_session_counts ghosquad "$3"; } || return 0 ;;
   esac
-  gq_memory_init "$_m"
+  gq_memory_hook_init "$_prof" "$_m"
   gq_enqueue "$_m" "$2" "${3:-$2}" "$4"
 }
