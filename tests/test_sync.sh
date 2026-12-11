@@ -3,6 +3,7 @@
 # Temp home, bare remote and two clones. Memory is $A/$sub.
 mk_sync() {
   T=$(mk_tmp); sub=${1:-notes/mem}
+  TS+=("$T"); trap 'rm -rf "${TS[@]}"' EXIT
   export HOME="$T" XDG_CONFIG_HOME="$T/cfg" GIT_CONFIG_NOSYSTEM=1
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
   printf '[core]\n\tautocrlf = false\n[init]\n\tdefaultBranch = main\n' > "$T/.gitconfig"
@@ -24,6 +25,7 @@ mk_sync_prof() {
   cp "$GQ_ROOT/templates/models.md" "$T/p/.ghosquad/models.md"
 }
 start() { GHOSQUAD_NO_WORKER=1 gq_start "$T/p" s1 "" claude-code ""; }
+job() { bash "$GQ_ROOT/scripts/backup-worker.sh" "$B" "$T/p/.ghosquad/profile.md"; }
 
 test_push_only_memory_files() {
   mk_sync
@@ -98,14 +100,14 @@ test_pull_ignores_autostash_config() {
 test_start_pulls() {
   mk_sync; mk_sync_prof "$B"
   add_line "$A" "- from a"; gq_sync_push "$A"
-  start >/dev/null
+  start >/dev/null; job
   assert_contains "$(cat "$B/index.md")" "- from a" "pulled"
 }
 test_start_rebases_diverged_memory_commits() {
   mk_sync; mk_sync_prof "$B"
   add_line "$A" "- from a"; gq_sync_push "$A"
   add_line "$B" "- from b"; git -C "$T/b" commit -qm "memory: b" -- "$B/index.md" "$B/wiki/decisions.md"
-  start >/dev/null
+  start >/dev/null; job
   assert_contains "$(cat "$B/index.md")" "- from a" "a"
   assert_contains "$(cat "$B/index.md")" "- from b" "b"
   assert_eq "$(sync_err "$B")" "" "no error"
@@ -114,7 +116,7 @@ test_start_prints_error_once() {
   mk_sync; mk_sync_prof "$B"
   echo x > "$T/b/work.txt"; git -C "$T/b" add work.txt; git -C "$T/b" commit -qm "feat: mine"
   add_line "$A" "- a"; gq_sync_push "$A"
-  assert_contains "$(start)" "Memory sync failed: pull failed" "first"
+  job; assert_contains "$(start)" "Memory sync failed: " "first"
   gq_state_set "$B/.state" sync_error "kept"; gq_state_set "$B/.state" sync_error_seen 1
   git -C "$T/b" remote set-url origin "$T/b/.git"
   assert_not_contains "$(start)" "kept" "second"
@@ -146,6 +148,7 @@ test_write_summary_device_log() {
 }
 test_device_defaults_to_host_name() {
   export XDG_CONFIG_HOME="$(mk_tmp)"
+  trap 'rm -rf "$XDG_CONFIG_HOME"' EXIT
   assert_eq "$(gq_device)" "$(uname -n | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '-')" "uname"
 }
 test_gq_sync_command() {
@@ -166,4 +169,58 @@ test_worker_pushes_after_write() {
   printf 's1\t%s\n' "$T/s1.jsonl" > "$A/.queue"
   GQ_HOSTS_DIR="$T/hosts" bash "$GQ_ROOT/scripts/backup-worker.sh" "$A" "$T/p/.ghosquad/profile.md"
   assert_contains "$(remote_file "notes/mem/log/$(date +%Y-%m-%d)-pc.md")" "Did work." "pushed"
+}
+test_push_blocked_by_memory_subject_with_code() {
+  mk_sync
+  echo secret >> "$T/a/app.txt"; git -C "$T/a" commit -qam "memory: sneaky"
+  echo code > "$T/a/app.txt"; git -C "$T/a" commit -qam "memory: revert"
+  add_line "$A" "- a"
+  assert_fails gq_sync_push "$A"
+  assert_contains "$(sync_err "$A")" "not memory commits" "error"
+  assert_eq "$(git -C "$T/o.git" log --format=%s main)" "init" "not pushed"
+}
+test_start_hook_runs_no_git() {
+  mk_sync; mk_sync_prof "$B"; rm -rf "$T/b/notes/mem/index.md"
+  mkdir "$T/bin"
+  printf '#!/usr/bin/env bash\necho "$@" >> "%s/gitlog"\n' "$T" > "$T/bin/git"
+  printf '#!/usr/bin/env bash\necho "$@" >> "%s/jobs"\n' "$T" > "$T/bin/nohup"
+  chmod +x "$T/bin/git" "$T/bin/nohup"
+  gq_health_due "$T/p"
+  PATH="$T/bin:$PATH" gq_start "$T/p" s1 "" claude-code "" >/dev/null; wait
+  assert_contains "$(cat "$T/jobs")" "backup-worker.sh $B" "job with empty queue"
+  assert_ok test ! -e "$T/gitlog"
+  assert_ok test ! -e "$B/index.md"
+}
+test_network_git_is_bounded() {
+  mk_sync; mkdir "$T/bin"; unset GIT_SSH_COMMAND GIT_SSH
+  printf '#!/usr/bin/env bash\nshift; exec "$@"\n' > "$T/bin/timeout"; chmod +x "$T/bin/timeout"
+  # The ssh default needs an empty core.sshCommand.
+  printf '#!/usr/bin/env bash\ncase "$*" in "config core.sshCommand") exit 1 ;; esac\necho "$GIT_SSH_COMMAND" "$@" >> "%s/gitlog"\n' "$T" > "$T/bin/git"; chmod +x "$T/bin/git"
+  PATH="$T/bin:$PATH" gq_git "$A" fetch -q
+  out=$(cat "$T/gitlog")
+  assert_contains "$out" "BatchMode=yes -o ConnectTimeout=10" "ssh"
+  assert_contains "$out" "http.lowSpeedLimit=1000" "limit"
+  assert_contains "$out" "http.lowSpeedTime=20" "time"
+}
+test_sync_skips_hooks_and_signing() {
+  mk_sync
+  for h in pre-commit commit-msg pre-push pre-rebase post-commit; do
+    printf '#!/bin/sh\necho %s >> "%s/ran"\nexit 1\n' "$h" "$T" > "$T/b/.git/hooks/$h"; chmod +x "$T/b/.git/hooks/$h"
+  done
+  git -C "$T/b" config commit.gpgSign true; git -C "$T/b" config gpg.program false
+  add_line "$A" "- a"; gq_sync_push "$A"; add_line "$B" "- b"
+  assert_ok gq_sync_push "$B"
+  assert_ok test ! -e "$T/ran"
+  assert_contains "$(remote_file notes/mem/index.md)" "- b" "pushed"
+}
+test_local_or_unknown_upstream_refused() {
+  mk_sync
+  git -C "$T/a" branch other; git -C "$T/a" config branch.main.remote .; git -C "$T/a" config branch.main.merge refs/heads/other
+  add_line "$A" "- a"; before=$(git -C "$T/a" rev-parse other)
+  assert_fails gq_sync_push "$A"
+  assert_contains "$(sync_err "$A")" "not a configured remote" "dot"
+  assert_eq "$(git -C "$T/a" rev-parse other)" "$before" "local branch kept"
+  git -C "$T/a" config branch.main.remote "$T/o.git"
+  assert_fails gq_sync_pull "$A"
+  assert_contains "$(sync_err "$A")" "not a configured remote" "url"
 }
