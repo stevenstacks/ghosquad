@@ -11,7 +11,9 @@ case "$cmd" in
   profile) gq_find_profile "${1:-$PWD}" ;;
   dir) p=$(need_profile) && dirname "$p" ;;
   get) p=$(need_profile) && gq_get "$p" "$1" ;;
-  health) out=$(gq_health "${1:-$PWD}"); [ -z "$out" ] && echo "healthy" || { echo "$out"; exit 1; } ;;
+  health) out=$(gq_health "${1:-$PWD}")
+    [ -z "$out" ] && ! gq_find_profile "$(to_posix "${1:-$PWD}")" >/dev/null && { echo "no Ghosquad profile here (run setup)"; exit 1; }
+    [ -z "$out" ] && echo "healthy" || { echo "$out"; exit 1; } ;;
   detect) gq_detect ;;
   scan) gq_scan "$@" ;;
   root) printf '%s\n' "$GQ_ROOT" ;;

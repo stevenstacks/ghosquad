@@ -23,3 +23,7 @@ test_gq_role_migrate_renames_claude() {
   d=$(mk); (cd "$d" && gq role set builder on claude model-x && gq role migrate)
   assert_contains "$(cd "$d" && gq role get builder)" "claude-code model-x" "migrated"
 }
+test_gq_health_no_profile() {
+  d=$(mk_tmp); assert_fails bash -c "cd '$d' && bash '$GQ_ROOT/scripts/gq' health"
+  assert_contains "$(cd "$d" && gq health)" "no Ghosquad profile here" "no profile"
+}
