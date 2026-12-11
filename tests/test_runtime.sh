@@ -22,6 +22,13 @@ test_runtime_caps_orca() { assert_eq "$(caps_of orca)" "orca any wake message ru
 test_runtime_caps_plain() { assert_eq "$(caps_of plain)" "- claude-code poll restart script file no no" "plain"; }
 test_runtime_unknown_cap_fails() { assert_fails bash "$GQ_ROOT/scripts/gq" runtime cap nope orca; }
 test_runtime_unknown_runtime_fails() { assert_fails bash "$GQ_ROOT/scripts/gq" runtime cap wait nope; }
+test_runtime_path_value_fails() {
+  d=$(mk_tmp); mkdir -p "$d/runtimes" "$d/evil"
+  printf '| runtime | cli |\n|---|---|\n| x | - |\n' > "$d/runtimes/list.md"
+  printf '## Capabilities\n\n| cap | value |\n|---|---|\n| wait | block |\n' > "$d/evil/adapter.md"
+  GQ_RUNTIMES_DIR="$d/runtimes"
+  assert_fails gq_runtime_cap wait ../evil
+}
 test_runtime_env_wins() { d=$(rt_profile orca); assert_eq "$(cd "$d" && GHOSQUAD_RUNTIME=herdr gq_runtime)" "herdr" "env"; }
 test_runtime_from_profile() {
   d=$(rt_profile orca); assert_eq "$(cd "$d" && bash "$GQ_ROOT/scripts/gq" runtime)" "orca" "profile"

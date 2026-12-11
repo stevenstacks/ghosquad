@@ -11,6 +11,8 @@ gq_runtime_for_cli() { gq_runtimes | awk -v c="$1" '$2 == c { print $1; f = 1; e
 # gq_runtime_cap <cap> [runtime]
 gq_runtime_cap() {
   _rt=${2:-$(gq_runtime)}
+  # The Leader runs adapter commands, so allow listed names only.
+  gq_runtimes | R="$_rt" awk '$1 == ENVIRON["R"] { f = 1 } END { exit !f }' || return 1
   [ -f "$(gq_runtimes_dir)/$_rt/adapter.md" ] || return 1
   awk -F'|' -v k="$1" '
     /^## Capabilities/ { s = 1; next } /^## / { s = 0 }
