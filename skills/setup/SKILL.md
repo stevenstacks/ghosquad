@@ -69,7 +69,7 @@ Options: "Agree (Recommended)" or "Adjust: type what to change". Turn the answer
 - Then ask: "Which model set? See the table above." Options: **A. Recommended**, **B. Cheap**, **C. Manual** (type `role: agent / model` lines). Apply the rules in the Roles table of `<plugin>/templates/schema.md`.
 - Every role except the Leader can be off.
 
-**6. Summary.** Print every value for each profile as one markdown table in your reply (columns `Setting | <profile 1> | <profile 2>`): folder map, host (from `gq host`), runtime (from `gq detect`: `hc` → herdr, `orca` → orca, none → plain), PR host (from `gq detect`), branch pattern, memory folder (default `<dir>/.ghosquad/memory`), backup (`ghosquad`), and the answers above. Under the table, add the host note: "A Leader on Claude Code uses your Claude plan. A Leader on OMP or OpenCode with a non-Claude model does not." If `gq host cap transcript` is not `yes`, add: "Auto backup on this host is `<value>`. `/ghosquad backup` always works." Then ask "Change anything? See the table above."
+**6. Summary.** Print every value for each profile as one markdown table in your reply (columns `Setting | <profile 1> | <profile 2>`): folder map, host (from `gq host`), runtime (the first `runtime:` line of `gq detect`; if there is none, keep the template value), PR host (from `gq detect`), branch pattern, memory folder (default `<dir>/.ghosquad/memory`), backup (`ghosquad`), and the answers above. Under the table, add the host note: "A Leader on Claude Code uses your Claude plan. A Leader on OMP or OpenCode with a non-Claude model does not." If `gq host cap transcript` is not `yes`, add: "Auto backup on this host is `<value>`. `/ghosquad backup` always works." Then ask "Change anything? See the table above."
 
 ## Write
 

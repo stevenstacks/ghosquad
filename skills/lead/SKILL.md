@@ -12,7 +12,7 @@ Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this s
 ## 0. Start
 
 1. `gq profile`. If it fails, run the `setup` skill. If `gq health` reports problems, tell the developer to run `/ghosquad update`, and continue only if they say so.
-2. Read the profile (keys and the Rules body), `models.md` (`gq role list`), and `<plugin>/runtimes/<runtime>/adapter.md`.
+2. Read the profile (keys and the Rules body), `models.md` (`gq role list`), and `<plugin>/runtimes/<runtime>/adapter.md`. `gq runtime` prints `<runtime>`.
 3. If the memory folder has `index.md`, read it and `wiki/lessons.md`.
 4. Repo facts: `<dir>/.ghosquad/repos/<repo>.md`. If it is missing, write it from `<plugin>/templates/repo.md`. Fill it from the repo. Ask only for risky areas.
 
@@ -44,14 +44,21 @@ For each task: title, goal, files, done condition, dependencies, role and model.
 ## 5. Delegate
 
 - If the builder role is off, code the tasks yourself.
-- Else write each brief with the `builder-brief` skill and use the adapter actions: start worker, wait, read.
+- Else get `gq runtime cap agents`, `gq runtime cap wait` and `gq runtime cap send`.
+- If the builder agent is not in `agents` (and `agents` is not `any`), say so. Then code the task yourself or pick an allowed agent.
+- Write each brief with the `builder-brief` skill. Then do the adapter `start worker` action.
+- Wait as `wait` says:
+  - `wake`: end the turn after the start. On wake, run the adapter `wait` action.
+  - `block`: run the adapter `wait` action.
+  - `poll`: check in the background, as the adapter `wait` action says.
+- Use the adapter `read` action to see what a builder did.
 - Branch names follow `branch` in the profile.
 
 ## 6. Review
 
 1. Read each diff: matches the brief, logic, tests ran, no stray changes, short comments.
 2. If the diff touches UI, risky areas or hot paths, and the inspector role is on, run the `inspect` skill. If it is off, say so and review alone.
-3. Keep only findings with evidence. Send notes with the adapter `send` action.
+3. Keep only findings with evidence. Send notes with the adapter `send` action. `send: message` gives the note to the worker. `send: restart` starts the builder again with the brief and the notes. Then wait as in step 5.
 4. Max `max_rounds` fix rounds. Then rewrite the brief, use a stronger model, or do it yourself.
 5. Open the PR: `pr_create: cli` → open it with the host CLI or a ticket/PR tool from `ticket_access`; `link` → push and give the compare link and the PR body to copy. Wait for a yes first if `pr` or `push` is in `approve`.
 6. Merge: `merge: developer` → never merge, and never offer to. Stop after the PR and tell the developer. `merge: ask` → merge only after the developer says yes.

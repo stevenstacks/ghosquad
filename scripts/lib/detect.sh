@@ -1,5 +1,7 @@
 gq_detect() {
-  for _c in hc orca; do command -v "$_c" >/dev/null 2>&1 && echo "runtime_cli: $_c"; done
+  for _c in $(gq_runtimes | awk '$2 != "-" { print $2 }'); do
+    command -v "$_c" >/dev/null 2>&1 && printf 'runtime_cli: %s\nruntime: %s\n' "$_c" "$(gq_runtime_for_cli "$_c")"
+  done
   for _a in claude opencode codex copilot gemini; do command -v "$_a" >/dev/null 2>&1 && echo "agent: $_a"; done
   _url=$(git remote get-url origin 2>/dev/null) || { echo "pr_host: unknown"; return 0; }
   case "$_url" in

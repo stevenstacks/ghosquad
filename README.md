@@ -83,6 +83,13 @@ Hotfix mode. For an incident. The Leader fixes it alone, with no Builders and no
 A Leader on Claude Code uses your Claude plan. A Leader on OpenCode or OMP with a non-Claude
 model does not.
 
+## Runtime caps
+
+The `runtime` key in your profile says which tool runs the Builders. Skills do not decide by its
+name. They ask what it can do, for example how the Leader waits for a Builder.
+`gq runtime` prints the active runtime. `gq runtime cap <cap>` prints one capability.
+[docs/design.md](docs/design.md) lists the caps.
+
 ## Install
 
 **Claude Code**
@@ -201,4 +208,4 @@ repo and keeps no agent sessions.
 
 ## Status
 
-v0.3.0. Leader hosts: Claude Code, OpenCode and OMP (OMP not tested live yet). Next: the runtime layer (v0.3b) and child terminals for each role (v0.3c).
+v0.3.1. Leader hosts: Claude Code, OpenCode and OMP (OMP not tested live yet). Next: child terminals for each role (v0.3c).

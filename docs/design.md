@@ -62,6 +62,27 @@ Rules for the mapping:
 The Leader logs results per model (accepted in round 1, needed fixes, rejected). Change the
 mapping from that data, not from public benchmarks.
 
+## Runtime layer
+
+A runtime starts and runs the Builders. `runtimes/list.md` holds each runtime and its CLI.
+Each `runtimes/<name>/adapter.md` has a `## Capabilities` table and the actions.
+
+| cap | meaning |
+|---|---|
+| cli | the CLI that health checks |
+| agents | agents it can start (`any` or a list) |
+| wait | how the Leader waits: `block`, `wake`, `poll` |
+| send | how a note reaches a worker: `message`, `restart` |
+| worktree | who makes the worktree: `leader`, `runtime`, `script` |
+| report | how the Builder reports: `file`, `message` |
+| nested | a worker can start its own workers |
+| pane | can split a pane and set its title |
+
+Skills ask for a cap, not a name. `gq runtime` prints the active runtime, and
+`gq runtime cap <cap> [runtime]` prints one cap. The runtime comes from the profile.
+`gq detect` only suggests a value in setup, so the profile always wins over it.
+The env `GHOSQUAD_RUNTIME` is for tests.
+
 ## Skeptic review of this design (2026-12-09, 1 request)
 
 The design itself went through the Skeptic. Leader verdicts:

@@ -5,6 +5,19 @@
 Worktrees go to `${GHOSQUAD_WORKTREES:-$HOME/.ghosquad/worktrees}/<repo>/<branch>`, outside the repo.
 The task id is a terminal address, for example `t7`. Use `--name` for a fixed name.
 
+## Capabilities
+
+| cap | value |
+|---|---|
+| cli | hc |
+| agents | any |
+| wait | block |
+| send | message |
+| worktree | leader |
+| report | file |
+| nested | yes |
+| pane | yes |
+
 ## start worker
     git -C <repo> worktree add <worktree> -b <branch>
     hc run --bg --json --name <name> --label herdr.space=<repo> --label herdr.tab=<branch> --cwd <worktree> <agent> <agent args> "<brief text>"

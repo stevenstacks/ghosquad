@@ -24,6 +24,21 @@ for h in $(sed -n 's#^hosts/\([^/]*\)/.*#\1#p' "$tmp/files" | sort -u); do
   done
 done
 
+# Skills read these caps, so no runtime may skip one.
+for r in $(sed -n 's#^runtimes/\([^/]*\)/.*#\1#p' "$tmp/files" | sort -u); do
+  f="runtimes/$r/adapter.md"
+  grep -qx "$f" "$tmp/files" || { echo "Runtime $r has no adapter.md"; bad=1; continue; }
+  awk '/^## Capabilities/ { s = 1; next } /^## / { s = 0 } s' "$f" > "$tmp/caps"
+  for c in cli agents wait send worktree report nested pane; do
+    grep -qE "^\|[[:space:]]*$c[[:space:]]*\|" "$tmp/caps" || { echo "Runtime $r has no cap $c"; bad=1; }
+  done
+done
+if grep -qx runtimes/list.md "$tmp/files"; then
+  for r in $(awk -F'|' 'NF >= 4 { gsub(/[ \t\r]/, "", $2); if ($2 != "runtime" && $2 !~ /^-+$/) print $2 }' runtimes/list.md); do
+    grep -q "^runtimes/$r/" "$tmp/files" || { echo "Runtime $r in runtimes/list.md has no folder"; bad=1; }
+  done
+fi
+
 if [ -f "$deny" ]; then
   grep -v -e '^#' -e '^[[:space:]]*$' "$deny" > "$tmp/deny"
   if [ -s "$tmp/deny" ]; then

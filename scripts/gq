@@ -16,6 +16,7 @@ case "$cmd" in
   scan) gq_scan "$@" ;;
   root) printf '%s\n' "$GQ_ROOT" ;;
   host) case "${1:-}" in cap) gq_host_cap "$2" "${3:-}" ;; *) gq_host ;; esac ;;
+  runtime) case "${1:-}" in cap) gq_runtime_cap "$2" "${3:-}" ;; *) gq_runtime ;; esac ;;
   session-id) gq_session_id ;;
   skill) gq_skill_ref "$1" ;;
   agent-run) r=$(gq_agent_runner "$1"); [ -f "$r" ] || { echo "No one-shot runner for agent $1" >&2; exit 1; }; bash "$r" "$2" ;;
