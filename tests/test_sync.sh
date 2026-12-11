@@ -59,6 +59,7 @@ test_two_clones_append_both_lines_stay() {
     assert_not_contains "$out" "<<<<<<<" "no markers"
   done
   assert_eq "$(sync_err "$B")" "" "no error"
+  assert_eq "$(git -C "$T/b" worktree list | wc -l | tr -d ' ')" 1 "one worktree"
 }
 test_union_works_at_repo_root_and_odd_folder() {
   for s in . 'my notes [x]/mem'; do
@@ -78,15 +79,43 @@ test_conflict_aborts_and_sets_error() {
   assert_fails gq_sync_push "$B"
   assert_contains "$(sync_err "$B")" "rebase failed" "error"
   assert_eq "$(git -C "$T/b" symbolic-ref --short HEAD)" "main" "rebase aborted"
+  assert_eq "$(git -C "$T/b" worktree list | wc -l | tr -d ' ')" 1 "one worktree"
   assert_contains "$(git -C "$T/b" log -1 --format=%s)" "memory:" "commit kept"
 }
-test_no_rebase_with_dirty_code() {
+# B has a memory commit and A has new code upstream.
+diverge_with_code() {
+  add_line "$B" "- b"; git -C "$T/b" commit -qm "memory: b" -- "$B/index.md" "$B/wiki/decisions.md"
+  add_line "$A" "- a"; echo new > "$T/a/app.txt"; git -C "$T/a" add .; git -C "$T/a" commit -qm "memory: a"; git -C "$T/a" push -q
+}
+one_worktree() { assert_eq "$(git -C "$T/b" worktree list | wc -l | tr -d ' ')" 1 "one worktree"; }
+test_edit_during_sync_stays() {
   mk_sync
   add_line "$A" "- a"; gq_sync_push "$A"; add_line "$B" "- b"; echo dirty >> "$T/b/app.txt"
-  assert_fails gq_sync_push "$B"
-  assert_contains "$(sync_err "$B")" "no rebase" "error"
-  assert_contains "$(cat "$T/b/app.txt")" "dirty" "kept"
+  assert_ok gq_sync_push "$B"
+  assert_eq "$(cat "$T/b/app.txt")" "code
+dirty" "kept"
   assert_eq "$(git -C "$T/b" stash list)" "" "no stash"
+  assert_contains "$(remote_file notes/mem/index.md)" "- b" "pushed"
+  one_worktree
+}
+test_keep_refuses_touched_file() {
+  mk_sync; diverge_with_code; echo mine > "$T/b/app.txt"; head=$(git -C "$T/b" rev-parse HEAD)
+  assert_fails gq_sync_pull "$B"
+  assert_contains "$(sync_err "$B")" "local changes block" "error"
+  assert_eq "$(cat "$T/b/app.txt")" mine "kept"
+  assert_eq "$(git -C "$T/b" rev-parse HEAD)" "$head" "head kept"
+  one_worktree
+}
+test_commit_during_sync_is_not_lost() {
+  mk_sync; diverge_with_code
+  # The stub commits in the developer worktree while the cherry-pick runs.
+  real=$(command -v git); mkdir "$T/bin"
+  printf '#!/usr/bin/env bash\ncase "$*" in *cherry-pick*) %s -C "%s/b" commit -q --allow-empty -m mine ;; esac\nexec %s "$@"\n' "$real" "$T" "$real" > "$T/bin/git"
+  chmod +x "$T/bin/git"
+  PATH="$T/bin:$PATH" gq_sync_pull "$B"
+  assert_eq "$(git -C "$T/b" log -1 --format=%s)" mine "commit kept"
+  assert_contains "$(sync_err "$B")" "local changes block" "error"
+  one_worktree
 }
 test_pull_ignores_autostash_config() {
   mk_sync

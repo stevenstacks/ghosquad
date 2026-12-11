@@ -212,27 +212,34 @@ $paths
 EOT
 }
 
-# Returns 1 for changes outside memory, 2 for a failed rebase.
-gq_sync_rebase() {
-  local dirty pat attr file rc=0
-  dirty=$(gq_git "$1" status --porcelain --untracked-files=no -- ':/' \
-    ':(exclude,glob)index.md' ':(exclude,glob)log/*.md' ':(exclude,glob)wiki/*.md') || return 1
-  [ -z "$dirty" ] || return 1
-  pat=$(gq_git "$1" rev-parse --show-prefix | sed -e 's/[][*?\\]/\\&/g' -e 's/[\\"]/\\&/g')
-  attr=$(mktemp 2>/dev/null || mktemp -t gq) || return 2
+# Rebases in a temp worktree: the developer works in this one.
+# Returns 1 when local changes block it, 2 when it fails.
+gq_sync_rebase() (
+  mem=$1
+  head=$(gq_git "$mem" rev-parse HEAD) && ref=$(gq_git "$mem" symbolic-ref -q HEAD) || exit 2
+  gq_sync_only_memory "$mem" || exit 2
+  commits=$(gq_git "$mem" rev-list --reverse "@{u}..$head") || exit 2
+  base=$(gq_git "$mem" rev-parse '@{u}') || exit 2
+  pat=$(gq_git "$mem" rev-parse --show-prefix | sed -e 's/[][*?\\]/\\&/g' -e 's/[\\"]/\\&/g')
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/gq-sync.XXXXXX") || exit 2
+  trap 'gq_git "$mem" worktree remove --force "$tmp/w" >/dev/null 2>&1; rm -rf "$tmp"; gq_git "$mem" worktree prune >/dev/null 2>&1' EXIT
+  trap 'exit 2' HUP INT TERM
+  gq_git "$mem" worktree add -q --detach "$tmp/w" "$base" >/dev/null 2>&1 || exit 2
   # Memory is append only, so keep both sides.
-  for file in index.md 'log/*.md' 'wiki/*.md'; do printf '"/%s%s" merge=union\n' "$pat" "$file"; done > "$attr"
-  gq_git "$1" -c core.attributesFile="$attr" rebase '@{u}' >/dev/null 2>&1 \
-    || { gq_git "$1" rebase --abort >/dev/null 2>&1; rc=2; }
-  rm -f "$attr"
-  return $rc
-}
+  for file in index.md 'log/*.md' 'wiki/*.md'; do printf '"/%s%s" merge=union\n' "$pat" "$file"; done > "$tmp/attr"
+  gq_git "$tmp/w" -c core.attributesFile="$tmp/attr" cherry-pick --allow-empty --keep-redundant-commits $commits >/dev/null 2>&1 \
+    || { gq_git "$tmp/w" cherry-pick --abort >/dev/null 2>&1; exit 2; }
+  new=$(gq_git "$tmp/w" rev-parse HEAD) || exit 2
+  # A commit or branch switch since the start must not be lost.
+  [ "$(gq_git "$mem" rev-parse HEAD)" = "$head" ] && [ "$(gq_git "$mem" symbolic-ref -q HEAD)" = "$ref" ] || exit 1
+  gq_git "$mem" reset -q --keep "$new" >/dev/null 2>&1 || exit 1
+)
 
 gq_sync_rebase_or_fail() {
   gq_sync_rebase "$1"
   case $? in
     0) return 0 ;;
-    1) gq_sync_fail "$1" "other files in the repo have changes, so no rebase" ;;
+    1) gq_sync_fail "$1" "local changes block the update; commit them first" ;;
     *) gq_sync_fail "$1" "rebase failed; resolve it by hand in the memory repo" ;;
   esac
 }
