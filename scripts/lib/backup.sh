@@ -222,7 +222,7 @@ gq_sync_rebase() (
   base=$(gq_git "$mem" rev-parse '@{u}') || exit 2
   pat=$(gq_git "$mem" rev-parse --show-prefix | sed -e 's/[][*?\\]/\\&/g' -e 's/[\\"]/\\&/g')
   tmp=$(mktemp -d "${TMPDIR:-/tmp}/gq-sync.XXXXXX") || exit 2
-  trap 'gq_git "$mem" worktree remove --force "$tmp/w" >/dev/null 2>&1; rm -rf "$tmp"; gq_git "$mem" worktree prune >/dev/null 2>&1' EXIT
+  trap 'gq_git "$mem" worktree remove --force "$tmp/w" >/dev/null 2>&1; rm -rf "$tmp"' EXIT
   trap 'exit 2' HUP INT TERM
   gq_git "$mem" worktree add -q --detach "$tmp/w" "$base" >/dev/null 2>&1 || exit 2
   # Memory is append only, so keep both sides.
