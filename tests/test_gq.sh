@@ -23,3 +23,12 @@ test_gq_role_migrate_renames_claude() {
   d=$(mk); (cd "$d" && gq role set builder on claude model-x && gq role migrate)
   assert_contains "$(cd "$d" && gq role get builder)" "claude-code model-x" "migrated"
 }
+test_gq_cap_no_name_usage() {
+  assert_fails gq runtime cap; assert_contains "$(gq runtime cap 2>&1)" "usage: gq runtime cap" "runtime"
+  assert_contains "$(gq host cap 2>&1)" "usage: gq host cap" "host"
+}
+test_gq_cap_unknown_message() {
+  assert_fails gq runtime cap nope orca
+  assert_contains "$(gq runtime cap nope orca 2>&1)" "No runtime cap nope for orca" "runtime"
+  assert_contains "$(gq host cap nope claude-code 2>&1)" "No host cap nope for claude-code" "host"
+}
