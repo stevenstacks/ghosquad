@@ -4,7 +4,7 @@ set -u
 GQ_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$GQ_ROOT/scripts/lib/all.sh"
 
-need_profile() { gq_find_profile "$PWD" || { echo "No Ghosquad profile here. Run /ghosquad:setup." >&2; exit 1; }; }
+need_profile() { gq_find_profile "$PWD" || { echo "No Ghosquad profile here. Run /ghosquad setup." >&2; exit 1; }; }
 
 cmd="${1:-help}"; [ $# -gt 0 ] && shift
 case "$cmd" in
@@ -14,6 +14,25 @@ case "$cmd" in
   health) out=$(gq_health "${1:-$PWD}"); [ -z "$out" ] && echo "healthy" || { echo "$out"; exit 1; } ;;
   detect) gq_detect ;;
   scan) gq_scan "$@" ;;
+  root) printf '%s\n' "$GQ_ROOT" ;;
+  host) case "${1:-}" in cap) gq_host_cap "$2" "${3:-}" ;; *) gq_host ;; esac ;;
+  session-id) gq_session_id ;;
+  skill) gq_skill_ref "$1" ;;
+  agent-run) r=$(gq_agent_runner "$1"); [ -f "$r" ] || { echo "No one-shot runner for agent $1" >&2; exit 1; }; bash "$r" "$2" ;;
+  install) gq_install "${1:?usage: gq install <host> [--no-hooks]}" "${2:-}" ;;
+  uninstall) gq_uninstall "${1:?usage: gq uninstall <host>}" ;;
+  start|trigger|end)
+    once=; sid=; ref=; cwd=$PWD; host=${GHOSQUAD_HOST:-}
+    while [ $# -gt 0 ]; do case "$1" in
+      --once) once=once ;; --session) sid=$2; shift ;; --ref|--transcript) ref=$2; shift ;;
+      --cwd) cwd=$2; shift ;; --host) host=$2; shift ;; esac; shift; done
+    [ -n "$host" ] || host=$(gq_host) || host=unknown
+    [ -n "$sid" ] || sid=$(GHOSQUAD_HOST=$host gq_session_id)
+    case "$cmd" in
+      start) gq_start "$cwd" "$sid" "$ref" "$host" "$once" ;;
+      trigger) GHOSQUAD_HOST=$host gq_trigger "$cwd" "$sid" ;;
+      end) gq_end "$cwd" "$sid" "$ref" "$host" ;;
+    esac ;;
   schema) case "${1:-keys}" in keys) gq_schema_keys ;; roles) gq_schema_roles ;; version) gq_schema_version ;; esac ;;
   role)
     p=$(need_profile) || exit 1; m="$(dirname "$p")/models.md"
@@ -22,7 +41,8 @@ case "$cmd" in
       get) gq_role_row "$m" "$2" ;;
       set) gq_role_set "$m" "$2" "$3" "${4:-}" "${5:-}" ;;
       add-missing) gq_role_add_missing "$m" ;;
-      *) echo "usage: gq role list|get <role>|set <role> on|off [agent model]|add-missing" >&2; exit 2 ;;
+      migrate) gq_role_migrate "$m" ;;
+      *) echo "usage: gq role list|get <role>|set <role> on|off [agent model]|add-missing|migrate" >&2; exit 2 ;;
     esac ;;
   memory) p=$(need_profile) && gq_memory_dir "$p" ;;
   memory-init) p=$(need_profile) && m=$(gq_memory_dir "$p") && gq_memory_init "$m" ;;

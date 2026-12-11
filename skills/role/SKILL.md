@@ -5,7 +5,7 @@ description: "Show Ghosquad roles and models, turn a role on or off, or change i
 
 # Role
 
-`<plugin>` is two folders above this skill's base directory. Run helpers with `bash "<plugin>/scripts/gq" <command>`.
+Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this skill's base directory, run that file with `bash`. Otherwise use `gq` from the PATH. `<plugin>` is the output of `gq root`.
 
 - No argument: run `gq role list`. Show a table: role, on/off, agent, model.
 - `<role> off`: run `gq role set <role> off`. The Leader cannot be off. Say in one line what changes, for example "The Leader now skips the plan challenge."

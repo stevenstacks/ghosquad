@@ -4,10 +4,10 @@ healthy_dir() {
   d=$(mk_tmp); mkdir -p "$d/.ghosquad" "$d/mem"
   sed -e "s#<memory path>#$d/mem#" -e 's/^runtime: .*/runtime: plain/' "$GQ_ROOT/templates/profile.solo.md" > "$d/.ghosquad/profile.md"
   sed -e 's/| on | - | - |/| on | sh | model-x |/' "$GQ_ROOT/templates/models.md" > "$d/.ghosquad/models.md"
-  mkdir -p "$d/agents"; touch "$d/agents/sh.sh"
+  mkdir -p "$d/hosts/sh"; touch "$d/hosts/sh/agent.sh"
   printf '%s\n' "$d"
 }
-health() { GQ_AGENTS_DIR="$1/agents" gq_health "$1"; }
+health() { GQ_HOSTS_DIR="$1/hosts" gq_health "$1"; }
 
 test_health_ok() { d=$(healthy_dir); assert_eq "$(health "$d")" "" "ok"; }
 test_health_no_profile_silent() { d=$(mk_tmp); assert_eq "$(health "$d")" "" "none"; }
@@ -39,4 +39,18 @@ test_health_team_template_complete() {
   sed -e "s#<memory path>#$d/mem#" -e 's/^runtime: .*/runtime: plain/' "$GQ_ROOT/templates/profile.team.md" > "$d/.ghosquad/profile.md"
   assert_not_contains "$(health "$d")" "missing setting" "team keys"
   assert_not_contains "$(health "$d")" "invalid value" "team values"
+}
+test_health_old_claude_agent_name() {
+  d=$(healthy_dir); sed 's/| leader | on | sh | model-x |/| leader | on | claude | model-x |/' "$d/.ghosquad/models.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/models.md"
+  assert_contains "$(gq_health "$d")" "agent claude is renamed to claude-code" "rename"
+}
+test_health_model_form_mismatch() {
+  d=$(healthy_dir); sed 's/| leader | on | sh | model-x |/| leader | on | opencode | model-x |/' "$d/.ghosquad/models.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/models.md"
+  assert_contains "$(gq_health "$d")" "does not fit agent opencode" "provider form"
+  sed 's/| leader | on | opencode | model-x |/| leader | on | claude-code | prov\/model-x |/' "$d/.ghosquad/models.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/models.md"
+  assert_contains "$(gq_health "$d")" "does not fit agent claude-code" "plain form"
+}
+test_health_bad_host_value() {
+  d=$(healthy_dir); sed 's/^host: .*/host: vim/' "$d/.ghosquad/profile.md" > "$d/x" && mv "$d/x" "$d/.ghosquad/profile.md"
+  assert_contains "$(health "$d")" "invalid value for host" "host"
 }

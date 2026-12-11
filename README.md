@@ -69,30 +69,47 @@ and comments on the ticket:
 Hotfix mode. For an incident. The Leader fixes it alone, with no Builders and no Skeptic:
 
 ```
-/ghosquad:hotfix <problem> -> Leader finds the cause -> small fix -> PR -> you merge
+/ghosquad hotfix <problem> -> Leader finds the cause -> small fix -> PR -> you merge
 ```
 
 ## Requirements
 
-- **Claude Code** to run the plugin and its skills.
+- One Leader host: **Claude Code**, **OpenCode** or **OMP** (oh-my-pi).
 - **bash**. On Windows, use Git Bash or WSL.
 - Optional: **herdr** or **Orca** for worktrees, Builder launch and the message box between agents.
   The plain runtime needs no extra tool.
 - Any agent CLI you want to use for a role, with the models you want.
 
+A Leader on Claude Code uses your Claude plan. A Leader on OpenCode or OMP with a non-Claude
+model does not.
+
 ## Install
+
+**Claude Code**
 
 ```
 /plugin marketplace add stevenstacks/ghosquad
 /plugin install ghosquad@ghosquad
 ```
 
-Then run `/ghosquad:setup`. It asks a few questions and writes your profile to
-`<dir>/.ghosquad/profile.md` and your models to `<dir>/.ghosquad/models.md`. These files stay
-outside your repos.
+**OpenCode or OMP**
 
-After each plugin update, run `/plugin marketplace update`, then `/ghosquad:update`.
-`/ghosquad:update check` changes nothing. It only reports.
+```
+git clone https://github.com/stevenstacks/ghosquad ~/ghosquad
+bash ~/ghosquad/scripts/gq install opencode      # or: omp
+```
+
+`gq install` links the skills into the host's skill folder, puts a small `gq` helper in
+`~/.local/bin`, adds a short marked block to the host's global `AGENTS.md`, and adds a hook shim.
+`--no-hooks` skips the shim. `gq uninstall <host>` removes all of it. Your profile and memory stay.
+OMP support is built from the docs and not tested live yet.
+
+Then start your host in a project folder and type `G, setup`. Setup asks a few questions and
+writes your profile to `<dir>/.ghosquad/profile.md` and your models to `<dir>/.ghosquad/models.md`.
+These files stay outside your repos.
+
+After an update (`/plugin marketplace update`, or `git pull` and `gq install <host>` again),
+run `/ghosquad update`. `/ghosquad update check` changes nothing. It only reports.
 
 ## Talk to the squad
 
@@ -115,19 +132,21 @@ A prompt like `Go to the file` does nothing special.
 
 ## Commands
 
+`/ghosquad <name> [args]` works on every host. Claude Code also accepts `/ghosquad:<name>`.
+
 | Command | Use |
 |---|---|
 | `/ghosquad <request>` | Main way in. The router sends the request to the right skill. |
-| `/ghosquad:setup` | First setup: team, solo or both; workflow; memory; models. |
-| `/ghosquad:update [check]` | After a plugin update: fix the setup, ask only new questions. |
-| `/ghosquad:role [<role> on\|off\|model]` | Show roles and models. Turn a role on or off. Change a model. |
-| `/ghosquad:lead [<KEY> \| idea]` | Ticket mode or brainstorm mode. |
-| `/ghosquad:hotfix <problem>` | Incident mode. The Leader fixes it alone. |
-| `/ghosquad:tester <PR>` | Test a PR with you. |
-| `/ghosquad:inspect <branch>` | Design, security and performance check. |
-| `/ghosquad:skeptic` | Challenge a plan once. |
-| `/ghosquad:backup [vault \| reminder-off \| reminder-on]` | Save the session to memory, or sync to the vault. |
-| `/ghosquad:recall <question>` | Ask the memory. |
+| `/ghosquad setup` | First setup: team, solo or both; workflow; memory; models. |
+| `/ghosquad update [check]` | After an update: fix the setup, ask only new questions. |
+| `/ghosquad role [<role> on\|off\|model]` | Show roles and models. Turn a role on or off. Change a model. |
+| `/ghosquad lead [<KEY> \| idea]` | Ticket mode or brainstorm mode. |
+| `/ghosquad hotfix <problem>` | Incident mode. The Leader fixes it alone. |
+| `/ghosquad tester <PR>` | Test a PR with you. |
+| `/ghosquad inspect <branch>` | Design, security and performance check. |
+| `/ghosquad skeptic` | Challenge a plan once. |
+| `/ghosquad backup [vault \| reminder-off \| reminder-on]` | Save the session to memory, or sync to the vault. |
+| `/ghosquad recall <question>` | Ask the memory. |
 
 ## Memory
 
@@ -144,11 +163,11 @@ Memory is plain markdown. There is no database.
 - The Writer summarizes each Ghosquad session in the background when the session ends. It never
   writes secrets or copied code.
 - Default scope is `backup: ghosquad`. Other values: `all` and `manual`.
-- `/ghosquad:backup` saves the current session now.
-- `/ghosquad:recall <question>` reads the index, then only the files it needs.
-- Vault sync is optional and one-way. `/ghosquad:backup vault` writes one digest note into your
+- `/ghosquad backup` saves the current session now.
+- `/ghosquad recall <question>` reads the index, then only the files it needs.
+- Vault sync is optional and one-way. `/ghosquad backup vault` writes one digest note into your
   vault. After 5 backups without a sync, Ghosquad shows a reminder. Run
-  `/ghosquad:backup reminder-off` to stop it.
+  `/ghosquad backup reminder-off` to stop it.
 
 ## Rules the squad follows
 
@@ -171,6 +190,15 @@ git config core.hooksPath .githooks
 It runs `scripts/check-generic.sh`. You can keep a personal deny list at
 `~/.config/ghosquad/denylist.txt`. It is never in git. Run `bash tests/run.sh` before each commit.
 
+Before you merge a big PR, run the mock run: `bash tests/smoke.sh --herdr` from a folder with a Ghosquad
+profile. It makes a throwaway repo and spawns each role with the agent and model from your
+`models.md`: the Skeptic challenges a tiny plan, a Builder changes and commits a script, the
+Inspector reviews the diff, the Tester decides READY TO MERGE or NOT YET, the Writer saves the
+run to memory, and a Leader on each host (`--hosts claude-code,opencode`) must recall that memory.
+It prints one table and `SMOKE PASS` or `SMOKE FAIL`. With `--herdr` it runs in a herdr terminal named
+`ghosquad-smoke` that you can watch, and removes that terminal at the end. The run deletes its temp
+repo and keeps no agent sessions.
+
 ## Status
 
-v0.2. Profiles, roles by model, runtime adapters, memory with backup, and the router.
+v0.3.0. Leader hosts: Claude Code, OpenCode and OMP (OMP not tested live yet). Next: the runtime layer (v0.3b) and child terminals for each role (v0.3c).

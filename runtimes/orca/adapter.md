@@ -1,5 +1,7 @@
 # Runtime: orca
 
+`<agent>` below is the CLI of the role agent in `models.md`: `gq host cap cli <agent>` (for example `claude-code` → `claude`). Start each child with `GHOSQUAD_HOST=<agent>`, because a child inherits its parent's env.
+
 Built from the Orca docs. Tested on Windows only.
 
 ## start worker

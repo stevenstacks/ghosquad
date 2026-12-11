@@ -12,6 +12,18 @@ if tr '\n' '\0' < "$tmp/files" | xargs -0 grep -nIE "$pattern" > "$tmp/hits" 2>/
   echo "Personal or machine-specific text (path or model name):"; cat "$tmp/hits"; bad=1
 fi
 
+# Host env names live only in hosts/.
+envskip='^(hosts/|hooks/hooks\.json|docs/|tests/|scripts/check-generic\.sh)'
+grep -Ev "$envskip" "$tmp/files" | tr '\n' '\0' | xargs -0 grep -nIE '(^|[^A-Za-z0-9_])(CLAUDE|PI)_[A-Z_]{3,}' > "$tmp/env" 2>/dev/null
+[ -s "$tmp/env" ] && { echo "Host env name outside hosts/:"; cat "$tmp/env"; bad=1; }
+
+# Every host folder has the same parts.
+for h in $(sed -n 's#^hosts/\([^/]*\)/.*#\1#p' "$tmp/files" | sort -u); do
+  for f in adapter.md install.sh agent.sh transcript.sh; do
+    grep -qx "hosts/$h/$f" "$tmp/files" || { echo "Host $h has no $f"; bad=1; }
+  done
+done
+
 if [ -f "$deny" ]; then
   grep -v -e '^#' -e '^[[:space:]]*$' "$deny" > "$tmp/deny"
   if [ -s "$tmp/deny" ]; then

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Claude Code SessionEnd: gq end.
+GQ_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+. "$GQ_ROOT/scripts/lib/all.sh"
+input=$(cat)
+cwd=$(to_posix "$(printf '%s' "$input" | json_get cwd)")
+sid=$(printf '%s' "$input" | json_get session_id)
+tp=$(to_posix "$(printf '%s' "$input" | json_get transcript_path)")
+gq_end "${cwd:-$PWD}" "$sid" "$tp" claude-code
+exit 0

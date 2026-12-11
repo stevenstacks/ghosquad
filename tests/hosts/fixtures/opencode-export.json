@@ -1,0 +1,50 @@
+{
+  "info": {
+    "id": "ses_test",
+    "title": "repo-a"
+  },
+  "messages": [
+    {
+      "id": "msg_1",
+      "time": {
+        "created": 1
+      },
+      "text": "Fix the login bug in repo-a.",
+      "files": [],
+      "type": "user"
+    },
+    {
+      "id": "msg_2",
+      "time": {
+        "created": 2
+      },
+      "type": "assistant",
+      "agent": "build",
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Hidden reasoning."
+        },
+        {
+          "type": "text",
+          "text": "I found the cause in auth.ts."
+        },
+        {
+          "type": "text",
+          "text": "The fix is ready."
+        }
+      ],
+      "tokens": {
+        "cache": {
+          "read": 0
+        }
+      },
+      "finish": "stop"
+    },
+    {
+      "id": "msg_3",
+      "type": "idle",
+      "outcome": "succeeded"
+    }
+  ]
+}

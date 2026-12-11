@@ -19,3 +19,7 @@ test_gq_reminder_off() {
   (cd "$d" && gq state set reminder off)
   assert_eq "$(cd "$d" && gq state get reminder)" "off" "off"
 }
+test_gq_role_migrate_renames_claude() {
+  d=$(mk); (cd "$d" && gq role set builder on claude model-x && gq role migrate)
+  assert_contains "$(cd "$d" && gq role get builder)" "claude-code model-x" "migrated"
+}

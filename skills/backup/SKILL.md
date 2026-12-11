@@ -5,7 +5,7 @@ description: "Save the current session to Ghosquad memory, sync memory to the no
 
 # Backup
 
-`<plugin>` is two folders above this skill's base directory. Run helpers with `bash "<plugin>/scripts/gq" <command>`. `<memory>` is `gq memory`. Run `gq memory-init` first.
+Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this skill's base directory, run that file with `bash`. Otherwise use `gq` from the PATH. `<plugin>` is the output of `gq root`. `<memory>` is `gq memory`. Run `gq memory-init` first.
 
 Never write secrets, tokens, customer data or copied code into memory or the vault.
 
@@ -15,7 +15,7 @@ Never write secrets, tokens, customer data or copied code into memory or the vau
 2. Move lasting facts: decisions with reasons into `wiki/decisions.md`, repeated mistakes into `wiki/lessons.md`. A topic that shows up 2–3 times gets its own `wiki/<topic>.md`.
 3. Update `index.md`: one line per new log day or wiki page.
 4. Run `gq backup-counted`.
-5. Run `gq mark-done ${CLAUDE_SESSION_ID}`.
+5. Run `gq mark-done "$(gq session-id)"`. If `gq session-id` prints nothing, skip this step and say so in one line.
 
 ## `vault`
 
@@ -27,4 +27,4 @@ Never write secrets, tokens, customer data or copied code into memory or the vau
 
 ## `reminder-off` / `reminder-on`
 
-Run `gq state set reminder off` (or `on`). Say in one line: "Vault reminder is off. `/ghosquad:backup vault` still works."
+Run `gq state set reminder off` (or `on`). Say in one line: "Vault reminder is off. `/ghosquad backup vault` still works."

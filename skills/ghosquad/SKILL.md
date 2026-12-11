@@ -5,18 +5,24 @@ description: "The Ghosquad router. Use for /ghosquad <request>, or when a prompt
 
 # Router
 
-Read the request and invoke one skill with the Skill tool. Do not do the work here.
+Read the request and invoke one Ghosquad skill. Do not do the work here.
 
-| The request is about | Invoke |
+Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this skill's base directory, run that file with `bash`. Otherwise use `gq` from the PATH. `<plugin>` is the output of `gq root`.
+
+1. Run `gq start --once`. Show its output, if any, in one short block.
+2. If the request starts with a skill name (`setup`, `update`, `role`, `backup`, `recall`, `lead`, `hotfix`, `tester`, `inspect`, `skeptic`), invoke that skill with the rest of the request.
+3. Else use the table. `gq skill <name>` prints the skill name to invoke on this host (for example `gq skill lead`).
+
+| The request is about | Skill |
 |---|---|
-| A past session, "what did we…", "did we…" | `ghosquad:recall` |
-| A ticket key (like `ABC-123`) | `ghosquad:lead` with the key |
-| An idea, a feature, "help me build/brainstorm" | `ghosquad:lead` |
-| Something broken now: outage, incident, urgent bug | `ghosquad:hotfix` |
-| "back up", "save this session" | `ghosquad:backup` |
-| "sync to vault" | `ghosquad:backup` with `vault` |
-| Testing a PR | `ghosquad:tester` |
-| Turning a role on or off, changing a model | `ghosquad:role` |
-| Setup, "update ghosquad", a broken setup | `ghosquad:setup` or `ghosquad:update` |
+| A past session, "what did we…", "did we…" | `recall` |
+| A ticket key (like `ABC-123`) | `lead` with the key |
+| An idea, a feature, "help me build/brainstorm" | `lead` |
+| Something broken now: outage, incident, urgent bug | `hotfix` |
+| "back up", "save this session" | `backup` |
+| "sync to vault" | `backup` with `vault` |
+| Testing a PR | `tester` |
+| Turning a role on or off, changing a model | `role` |
+| Setup, "update ghosquad", a broken setup | `setup` or `update` |
 
 If the intent is not clear, ask one short question with 2–3 options. Pass the rest of the request as the skill argument.

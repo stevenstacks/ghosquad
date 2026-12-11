@@ -22,7 +22,7 @@ gq_is_done() { awk -F'\t' -v id="$2" '$1 == id { f = 1 } END { exit !f }' "$1/.d
 gq_enqueue() {
   gq_is_done "$1" "$2" && return 0
   awk -F'\t' -v id="$2" '$1 == id { f = 1 } END { exit !f }' "$1/.queue" && return 0
-  printf '%s\t%s\n' "$2" "$3" >> "$1/.queue"
+  printf '%s\t%s\t%s\n' "$2" "$3" "${4:-claude-code}" >> "$1/.queue"
 }
 
 gq_redact() {
@@ -37,30 +37,12 @@ gq_drop_code() {
   sed -E 's/```([^`]{200}){2}[^`]*```/[code removed]/g'
 }
 
-# One line per message: USER: or ASSISTANT: plus the text.
-gq_extract_messages() {
-  awk '
-    function grab(line, pat, plen,   r) {
-      r = ""
-      while (match(line, pat)) {
-        r = r (r == "" ? "" : " ") substr(line, RSTART + plen + 1, RLENGTH - plen - 2)
-        line = substr(line, RSTART + RLENGTH)
-      }
-      return r
-    }
-    /"isMeta":true/ { next }
-    {
-      s = "\"([^\"\\\\]|\\\\.)*\""
-      if ($0 ~ /"type":"assistant"/) { role = "ASSISTANT"; t = grab($0, "\"text\":" s, 7) }
-      else { role = "USER"; t = grab($0, "\"content\":" s, 10); if (t == "") t = grab($0, "\"text\":" s, 7) }
-      if (t != "") print role ": " t
-    }'
-}
-
+# gq_transcript_text <ref> [host]: cleaned text of one session.
 gq_transcript_text() {
   _tmp=$(mktemp 2>/dev/null || mktemp -t gq)
-  grep -E '"type":"(user|assistant)"' "$1" | grep -vE '"type":"tool_(use|result)"' \
-    | gq_extract_messages | gq_drop_code | gq_redact | cut -c1-4000 > "$_tmp"
+  bash "$(gq_hosts_dir)/${2:-claude-code}/transcript.sh" "$1" \
+    | gq_drop_code | gq_redact | cut -c1-4000 > "$_tmp"
+  [ -s "$_tmp" ] || { rm -f "$_tmp"; echo "no messages in $1" >&2; return 2; }
   if [ "$(wc -c < "$_tmp")" -gt 120000 ]; then
     head -c 20000 "$_tmp"; printf '\n[middle removed]\n'; tail -c 100000 "$_tmp"
   else
@@ -91,7 +73,7 @@ gq_vault_reminder() {
   _n=$(gq_state_get "$1/.state" next_remind); _n=${_n:-5}
   [ "$_c" -ge "$_n" ] || return 0
   gq_state_set "$1/.state" next_remind $(( _c + 10 ))
-  printf '%s backups since the last vault sync. Run /ghosquad:backup vault to sync. If you change your mind, run /ghosquad:backup reminder-off to stop this reminder.\n' "$_c"
+  printf '%s backups since the last vault sync. Run /ghosquad backup vault to sync. If you change your mind, run /ghosquad backup reminder-off to stop this reminder.\n' "$_c"
 }
 
 # gq_catch_up <mem> <mode> <transcript dir> <current session id>

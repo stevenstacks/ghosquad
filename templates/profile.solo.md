@@ -1,8 +1,9 @@
 ---
-schema: 3
+schema: 4
 name: personal
 type: solo
 runtime: plain
+host: claude-code
 tickets: none
 pr_host: github
 pr_create: cli
