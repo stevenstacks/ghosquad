@@ -165,6 +165,7 @@ Memory is plain markdown. There is no database.
   log/YYYY-MM-DD.md   a few lines per session (with a device name when synced)
   wiki/decisions.md   decision and reason
   wiki/lessons.md     repeated mistakes
+  wiki/<topic>.md     facts about one topic, added by the Writer
 ```
 
 - The Writer summarizes each Ghosquad session in the background when the session ends. It never
@@ -227,4 +228,4 @@ repo and keeps no agent sessions.
 
 ## Status
 
-v0.3.1. Leader hosts: Claude Code, OpenCode and OMP (OMP not tested live yet). Next: child terminals for each role (v0.3c).
+v0.3.2. Leader hosts: Claude Code, OpenCode and OMP (OMP not tested live yet). Next: child terminals for each role (v0.3c).

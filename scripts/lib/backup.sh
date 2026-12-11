@@ -51,6 +51,29 @@ gq_transcript_text() {
   rm -f "$_tmp"
 }
 
+# gq_write_topics <mem> <day> <topic lines>: appends facts to wiki pages.
+gq_write_topics() {
+  local LC_ALL=C line slug fact page
+  while IFS= read -r line; do
+    line=${line#- }
+    case "$line" in *": "*) ;; *) continue ;; esac
+    slug=${line%%: *}; fact=${line#*: }
+    # The slug becomes a file name, so no paths.
+    case "$slug" in ""|*[!a-z0-9-]*) continue ;; esac
+    page="$1/wiki/$slug.md"
+    [ -f "$page" ] || printf '# %s\n\n' "$slug" > "$page"
+    [ -z "$(tail -c 1 "$page")" ] || echo >> "$page"
+    printf -- '- %s: %s\n' "$2" "$fact" >> "$page"
+    grep -qF "(wiki/$slug.md)" "$1/index.md" && continue
+    awk -v row="- [$slug](wiki/$slug.md)" '
+      { print; l = $0; sub(/\r$/, "", l) }
+      l == "## Wiki" && !done { print row; done = 1 }
+      END { if (!done) print row }' "$1/index.md" > "$1/index.md.tmp" && mv "$1/index.md.tmp" "$1/index.md"
+  done <<EOT
+$3
+EOT
+}
+
 gq_write_summary() {
   case "$3" in *LOG:*) ;; *) return 1 ;; esac
   _day=$(date +%Y-%m-%d)
@@ -60,6 +83,7 @@ gq_write_summary() {
   _sec DECISIONS "$3" | sed "s/^- /- $_day: /" >> "$1/wiki/decisions.md"
   _sec LESSONS "$3" | sed "s/^- /- $_day: /" >> "$1/wiki/lessons.md"
   grep -qF "log/$_log.md" "$1/index.md" || printf -- '- [%s](log/%s.md)\n' "$_log" "$_log" >> "$1/index.md"
+  gq_write_topics "$1" "$_day" "$(_sec TOPICS "$3")"
 }
 
 gq_backup_counted() {

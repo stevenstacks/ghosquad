@@ -62,6 +62,18 @@ Rules for the mapping:
 The Leader logs results per model (accepted in round 1, needed fixes, rejected). Change the
 mapping from that data, not from public benchmarks.
 
+## Profile keys of schema 5
+
+Each key has a "not used" value that keeps the old behavior.
+
+| key | not used | effect |
+|---|---|---|
+| decide | `ask` | `auto` lets the Leader decide a choice that has a source, can be undone and can be tested. Hard limits are in the `lead` skill. They are prompt rules; a command allowlist is the job of the host. |
+| sync | `off` | `git` syncs memory through git and gives each device its own log. |
+| git_email | `off` | Health warns when the git email of a repo differs. |
+
+`gq health --all` checks each folder in `~/.config/ghosquad/profiles.txt` (or under `XDG_CONFIG_HOME`).
+
 ## Runtime layer
 
 A runtime starts and runs the Builders. `runtimes/list.md` holds each runtime and its CLI.

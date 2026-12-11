@@ -16,6 +16,21 @@ Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this s
 3. If the memory folder has `index.md`, read it and `wiki/lessons.md`.
 4. Repo facts: `<dir>/.ghosquad/repos/<repo>.md`. If it is missing, write it from `<plugin>/templates/repo.md`. Fill it from the repo. Ask only for risky areas.
 
+## Decide
+
+The profile key `decide` is `ask` or `auto`. If it is missing, use `ask`.
+
+- `ask`: ask the developer, as the steps below say.
+- `auto`: decide alone only when all three are true:
+  1. A source backs the choice: memory, lessons, the profile Rules or the repo.
+  2. The choice can be undone.
+  3. A test can prove it.
+- On `auto`, still ask for a product choice with no source, an action that cannot be undone, or a conflict between memory and the repo.
+- The `approve` and `merge` gates stay.
+- `auto` never covers a delete, a force-push, a history rewrite, or a file outside the repo. Ask first.
+
+Always, also on `ask`: list each decision (decision, reason, source) in the plan before you act. If there is no plan, show the list in your reply first. Copy the list into a `## Decisions` part of the PR body.
+
 ## 1a. Ticket mode (argument like `ABC-123`, and `tickets` is not `none`)
 
 1. Read the ticket with `ticket_access`. Do not brainstorm.
@@ -39,7 +54,7 @@ If the skeptic role is off, say "Skeptic is off. I skip the plan challenge." and
 
 ## 4. Plan the tasks
 
-For each task: title, goal, files, done condition, dependencies, role and model. Parallel only when tasks do not touch the same files. Max 2 builders for medium, 3 for large. If `plan` is in `approve`, wait for a yes. This is the last stop before coding.
+For each task: title, goal, files, done condition, dependencies, role and model. Add the decision list (see "Decide"). Parallel only when tasks do not touch the same files. Max 2 builders for medium, 3 for large. If `plan` is in `approve`, wait for a yes. This is the last stop before coding.
 
 ## 5. Delegate
 
@@ -60,7 +75,7 @@ For each task: title, goal, files, done condition, dependencies, role and model.
 2. If the diff touches UI, risky areas or hot paths, and the inspector role is on, run the `inspect` skill. If it is off, say so and review alone.
 3. Keep only findings with evidence. Send notes with the adapter `send` action. `send: message` gives the note to the worker. `send: restart` starts the builder again with the brief and the notes. Then wait as in step 5.
 4. Max `max_rounds` fix rounds. Then rewrite the brief, use a stronger model, or do it yourself.
-5. Open the PR: `pr_create: cli` → open it with the host CLI or a ticket/PR tool from `ticket_access`; `link` → push and give the compare link and the PR body to copy. Wait for a yes first if `pr` or `push` is in `approve`.
+5. Put the `## Decisions` part in the PR body (see "Decide"). Open the PR: `pr_create: cli` → open it with the host CLI or a ticket/PR tool from `ticket_access`; `link` → push and give the compare link and the PR body to copy. Wait for a yes first if `pr` or `push` is in `approve`.
 6. Merge: `merge: developer` → never merge, and never offer to. Stop after the PR and tell the developer. `merge: ask` → merge only after the developer says yes.
 
 ## 7. Status comment
