@@ -230,4 +230,4 @@ repo and keeps no agent sessions.
 
 ## Status
 
-v0.3.2. Leader hosts: Claude Code, OpenCode, AGY (Antigravity CLI) and OMP (OMP not tested live yet). Next: child terminals for each role (v0.3c).
+v0.3.3. Leader hosts: Claude Code, OpenCode, AGY (Antigravity CLI) and OMP (OMP not tested live yet). Next: child terminals for each role (v0.3c).
