@@ -9,7 +9,7 @@ Read the request and invoke one Ghosquad skill. Do not do the work here.
 
 Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this skill's base directory, run that file with `bash`. Otherwise use `gq` from the PATH. `<plugin>` is the output of `gq root`.
 
-1. Run `gq start --once`. Show its output, if any, in one short block.
+1. Run `gq start --once`. Show its output, if any, in one short block. If the output says multiple presets match this host, ask the user which preset to use (and run `gq role use <preset>`) before you continue.
 2. If the request starts with a skill name (`setup`, `update`, `role`, `backup`, `recall`, `lead`, `hotfix`, `tester`, `inspect`, `skeptic`), invoke that skill with the rest of the request.
 3. Else use the table. `gq skill <name>` prints the skill name to invoke on this host (for example `gq skill lead`).
 

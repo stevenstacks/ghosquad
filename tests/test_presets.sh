@@ -113,3 +113,52 @@ test_preset_set_on_active_syncs_models_and_keeps_log() {
   assert_eq "$(cd "$d" && gq role get writer)" "on agy model-c" "models synced"
   assert_contains "$(cat "$m")" "task-2" "log preserved"
 }
+
+test_preset_auto_single_match_switches() {
+  d=$(mk_preset_dir)
+  (cd "$d" && gq role set leader on claude-code model-a && gq role preset save cc-1)
+  (cd "$d" && gq role preset new agy-1 && gq role preset set agy-1 leader on agy model-b)
+
+  out=$(cd "$d" && gq role preset auto agy)
+  assert_contains "$out" "Ghosquad preset: agy-1 (for agy)" "auto switched"
+  assert_eq "$(cd "$d" && gq role preset active)" "agy-1" "active is agy-1"
+  assert_eq "$(cd "$d" && gq role get leader)" "on agy model-b" "leader updated"
+  assert_eq "$(cd "$d" && gq role preset auto agy)" "" "quiet when already matching"
+}
+
+test_preset_auto_ambiguous_prompts_until_bound() {
+  d=$(mk_preset_dir)
+  (cd "$d" && gq role set leader on claude-code model-a && gq role preset save cc-1)
+  (cd "$d" && gq role preset new agy-1 && gq role preset set agy-1 leader on agy model-b)
+  (cd "$d" && gq role preset new agy-2 && gq role preset set agy-2 leader on agy model-c)
+
+  out=$(cd "$d" && gq role preset auto agy)
+  assert_contains "$out" "multiple presets match agy" "warns ambiguous"
+  assert_contains "$out" "agy-1" "lists first"
+  assert_contains "$out" "agy-2" "lists second"
+  assert_eq "$(cd "$d" && gq role preset active)" "cc-1" "did not guess"
+
+  assert_ok sh -c "cd '$d' && bash '$GQ_ROOT/scripts/gq' role preset bind agy agy-2"
+  assert_contains "$(cd "$d" && gq role preset list)" "agy-2 [host: agy]" "list shows bind"
+  out2=$(cd "$d" && gq role preset auto agy)
+  assert_contains "$out2" "Ghosquad preset: agy-2 (for agy)" "bound switches"
+  assert_eq "$(cd "$d" && gq role preset active)" "agy-2" "active is bound"
+
+  assert_ok sh -c "cd '$d' && bash '$GQ_ROOT/scripts/gq' role preset unbind agy"
+  assert_not_contains "$(cd "$d" && gq role preset list)" "[host: agy]" "unbind clears"
+}
+
+test_preset_start_hook_triggers_auto_and_delete_cleans_bind() {
+  d=$(mk_preset_dir); m="$d/mem"; mkdir -p "$m"
+  sed "s#<memory path>#$m#" "$d/.ghosquad/profile.md" > "$d/p" && mv "$d/p" "$d/.ghosquad/profile.md"
+  (cd "$d" && gq role set leader on claude-code model-a && gq role preset save cc-1)
+  (cd "$d" && gq role preset new agy-1 && gq role preset set agy-1 leader on agy model-b)
+  (cd "$d" && gq role preset bind agy agy-1)
+
+  out=$(cd "$d" && GHOSQUAD_NO_WORKER=1 gq start --once --session s1 --host agy)
+  assert_contains "$out" "Ghosquad preset: agy-1 (for agy)" "start auto switched"
+  assert_eq "$(cd "$d" && gq role preset active)" "agy-1" "active after start"
+
+  (cd "$d" && gq role preset delete agy-1)
+  assert_not_contains "$(cat "$d/.ghosquad/presets/.hosts")" "agy-1" "delete cleans bind"
+}

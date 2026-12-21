@@ -169,10 +169,17 @@ gq_preset_list() {
   _d="$(dirname "$1")/presets"
   [ -d "$_d" ] || return 0
   _act=$(gq_preset_active "$1" 2>/dev/null || true)
+  _hb="$_d/.hosts"
   for _f in "$_d"/*.md; do
     [ -f "$_f" ] || continue
     _n=$(basename "$_f" .md)
-    if [ "$_n" = "$_act" ]; then printf '%s (active)\n' "$_n"; else printf '%s\n' "$_n"; fi
+    _tag=""
+    [ "$_n" = "$_act" ] && _tag=" (active)"
+    if [ -f "$_hb" ]; then
+      _hs=$(awk -v p="$_n" '$2 == p { printf "%s%s", (c++ ? "," : ""), $1 }' "$_hb")
+      [ -n "$_hs" ] && _tag="$_tag [host: $_hs]"
+    fi
+    printf '%s%s\n' "$_n" "$_tag"
   done | LC_ALL=C sort
 }
 
@@ -189,11 +196,75 @@ gq_preset_show() {
 gq_preset_delete() {
   _m=$1; _n=$2
   gq_preset_valid "$_n" || return 1
-  _f="$(dirname "$_m")/presets/$_n.md"
+  _d="$(dirname "$_m")/presets"
+  _f="$_d/$_n.md"
   [ -f "$_f" ] || { echo "Preset not found: $_n" >&2; return 1; }
   rm -f "$_f"
   _mk="$(dirname "$_m")/.preset"
   if [ -f "$_mk" ] && [ "$(tr -d '\r\n' < "$_mk")" = "$_n" ]; then rm -f "$_mk"; fi
+  if [ -f "$_d/.hosts" ]; then
+    awk -v p="$_n" '$2 != p { print }' "$_d/.hosts" > "$_d/.hosts.tmp.$$" && mv "$_d/.hosts.tmp.$$" "$_d/.hosts"
+  fi
+}
+
+gq_preset_host_get() {
+  _hb="$(dirname "$1")/presets/.hosts"
+  [ -f "$_hb" ] || return 1
+  awk -v h="$2" '$1 == h { print $2; f = 1; exit } END { exit !f }' "$_hb"
+}
+
+gq_preset_bind() {
+  _m=$1; _h=$2; _n=$3
+  [ -n "$_h" ] && [ -f "$GQ_ROOT/hosts/$_h/adapter.md" ] || { echo "Unknown host: $_h" >&2; return 1; }
+  gq_preset_valid "$_n" || return 1
+  _d="$(dirname "$_m")/presets"
+  [ -f "$_d/$_n.md" ] || { echo "Preset not found: $_n" >&2; return 1; }
+  _hb="$_d/.hosts"
+  { [ -f "$_hb" ] && awk -v h="$_h" '$1 != h { print }' "$_hb"; printf '%s %s\n' "$_h" "$_n"; } > "$_hb.tmp.$$" && mv "$_hb.tmp.$$" "$_hb"
+}
+
+gq_preset_unbind() {
+  _m=$1; _h=$2
+  [ -n "$_h" ] || { echo "Host required" >&2; return 1; }
+  _hb="$(dirname "$_m")/presets/.hosts"
+  [ -f "$_hb" ] || return 0
+  awk -v h="$_h" '$1 != h { print }' "$_hb" > "$_hb.tmp.$$" && mv "$_hb.tmp.$$" "$_hb"
+}
+
+# Auto-switches preset for host, or warns when several presets match.
+gq_preset_auto() {
+  _m=$1; _h=$2
+  [ -n "$_h" ] && [ "$_h" != unknown ] || return 0
+  _d="$(dirname "$_m")/presets"
+  [ -d "$_d" ] || return 0
+  _act=$(gq_preset_active "$_m" 2>/dev/null || true)
+
+  if _b=$(gq_preset_host_get "$_m" "$_h") && [ -f "$_d/$_b.md" ]; then
+    [ "$_act" = "$_b" ] && return 0
+    gq_preset_use "$_m" "$_b" && echo "Ghosquad preset: $_b (for $_h)"
+    return 0
+  fi
+
+  _cur=$(gq_role_row "$_m" leader 2>/dev/null || true)
+  set -- $_cur
+  [ "${2:-}" = "$_h" ] && return 0
+
+  _cnt=0; _one=""; _all=""
+  for _f in "$_d"/*.md; do
+    [ -f "$_f" ] || continue
+    _row=$(gq_role_row "$_f" leader 2>/dev/null || true)
+    set -- $_row
+    [ "${2:-}" = "$_h" ] || continue
+    _pn=$(basename "$_f" .md)
+    _cnt=$((_cnt + 1)); _one=$_pn
+    _all="${_all:+$_all, }$_pn"
+  done
+  if [ "$_cnt" -eq 1 ]; then
+    gq_preset_use "$_m" "$_one" && echo "Ghosquad preset: $_one (for $_h)"
+  elif [ "$_cnt" -gt 1 ]; then
+    echo "Ghosquad preset: multiple presets match $_h ($_all). Ask which one to use, or bind one with gq role preset bind $_h <preset>."
+  fi
+  return 0
 }
 
 # Adds rows for schema roles that models.md does not have yet.

@@ -15,8 +15,10 @@ Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this s
 - `preset edit <name>`: run `gq role preset show <name>`, show the table, ask which role(s) to change, then apply each change with `gq role preset set <name> <role> on|off [agent model]`. If `<name>` is active, `models.md` updates automatically.
 - `preset save <name>`: run `gq role preset save <name>`. Saves the current roles table into `.ghosquad/presets/<name>.md` and marks it active. Names start with a letter or digit and use letters, digits, `+`, `-`, or `_`.
 - `use <name>` or `preset use <name>`: run `gq role use <name>`. Loads that preset into `models.md` without touching the Log, then show the updated table.
-- `preset list`: run `gq role preset list`. Show all saved presets and which one is active.
+- `preset list`: run `gq role preset list`. Show all saved presets, which one is active, and any host bindings.
 - `preset show <name>`: run `gq role preset show <name>`. Show that preset's role table.
+- `preset bind <host> <name>`: run `gq role preset bind <host> <name>`. Auto-switches to `<name>` when a session starts on `<host>` (`agy`, `claude-code`, `opencode`, `omp`).
+- `preset unbind <host>`: run `gq role preset unbind <host>`. Stops forced auto-switch for `<host>`.
 - `preset delete <name>`: run `gq role preset delete <name>`. Remove that preset.
 
 ## New preset flow

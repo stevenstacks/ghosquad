@@ -18,6 +18,9 @@ gq_start() {
     [ "$(cat "$_m/.started" 2>/dev/null)" = "$_sid" ] && return 0
     printf '%s\n' "$_sid" > "$_m/.started"
   fi
+  if _prof=$(gq_find_profile "$_cwd"); then
+    gq_preset_auto "$(dirname "$_prof")/models.md" "$_host"
+  fi
   if gq_health_due "$_cwd"; then
     _probs=$(gq_health "$_cwd")
     if [ -n "$_probs" ]; then
