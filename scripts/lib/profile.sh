@@ -70,7 +70,93 @@ gq_role_set() {
   awk -F'|' -v OFS='|' -v r="$2" -v s="$3" -v a="${4:-}" -v m="${5:-}" '
     { x = $2; gsub(/^[ \t]+|[ \t]+$/, "", x) }
     NF >= 6 && x == r { $3 = " " s " "; if (a != "") { $4 = " " a " "; $5 = " " m " " } }
-    { print }' "$1" > "$_t" && mv "$_t" "$1"
+    { print }' "$1" > "$_t" && mv "$_t" "$1" || return 1
+  # Clear active preset after a manual role edit.
+  [ "$(basename "$1")" = models.md ] && rm -f "$(dirname "$1")/.preset"
+  return 0
+}
+
+gq_preset_valid() {
+  case "${1:-}" in
+    ""|*[!A-Za-z0-9_+-]*|-*|+*|_*)
+      echo "Invalid preset name: ${1:-} (start with a letter or digit; use letters, digits, +, -, _)" >&2
+      return 1 ;;
+  esac
+  return 0
+}
+
+gq_preset_active() {
+  _mk="$(dirname "$1")/.preset"
+  [ -f "$_mk" ] || return 1
+  _n=$(tr -d '\r\n' < "$_mk")
+  [ -n "$_n" ] && [ -f "$(dirname "$1")/presets/$_n.md" ] || return 1
+  printf '%s\n' "$_n"
+}
+
+gq_preset_save() {
+  _m=$1; _n=$2
+  gq_preset_valid "$_n" || return 1
+  _dir="$(dirname "$_m")/presets"
+  mkdir -p "$_dir" || return 1
+  _f="$_dir/$_n.md"
+  _t="$_f.tmp.$$"
+  {
+    printf '# Ghosquad preset: %s\n\n| role | state | agent | model |\n|---|---|---|---|\n' "$_n"
+    for _r in $(gq_schema_roles); do
+      _row=$(gq_role_row "$_m" "$_r") || _row="on - -"
+      set -- $_row
+      printf '| %s | %s | %s | %s |\n' "$_r" "$1" "${2:--}" "${3:--}"
+    done
+  } > "$_t" && mv "$_t" "$_f" || { rm -f "$_t"; return 1; }
+  printf '%s\n' "$_n" > "$(dirname "$_m")/.preset"
+}
+
+gq_preset_use() {
+  _m=$1; _n=$2
+  gq_preset_valid "$_n" || return 1
+  _f="$(dirname "$_m")/presets/$_n.md"
+  [ -f "$_f" ] || { echo "Preset not found: $_n" >&2; return 1; }
+  _tmp="$_m.preset.$$"
+  cp "$_m" "$_tmp" || return 1
+  gq_role_add_missing "$_tmp" || { rm -f "$_tmp"; return 1; }
+  for _r in $(gq_schema_roles); do
+    _row=$(gq_role_row "$_f" "$_r") || continue
+    set -- $_row
+    gq_role_set "$_tmp" "$_r" "$1" "${2:-}" "${3:-}" || { rm -f "$_tmp"; return 1; }
+  done
+  mv "$_tmp" "$_m" || { rm -f "$_tmp"; return 1; }
+  printf '%s\n' "$_n" > "$(dirname "$_m")/.preset"
+}
+
+gq_preset_list() {
+  _d="$(dirname "$1")/presets"
+  [ -d "$_d" ] || return 0
+  _act=$(gq_preset_active "$1" 2>/dev/null || true)
+  for _f in "$_d"/*.md; do
+    [ -f "$_f" ] || continue
+    _n=$(basename "$_f" .md)
+    if [ "$_n" = "$_act" ]; then printf '%s (active)\n' "$_n"; else printf '%s\n' "$_n"; fi
+  done | LC_ALL=C sort
+}
+
+gq_preset_show() {
+  _m=$1; _n=$2
+  gq_preset_valid "$_n" || return 1
+  _f="$(dirname "$_m")/presets/$_n.md"
+  [ -f "$_f" ] || { echo "Preset not found: $_n" >&2; return 1; }
+  for _r in $(gq_schema_roles); do
+    printf '%s %s\n' "$_r" "$(gq_role_row "$_f" "$_r" || echo missing)"
+  done
+}
+
+gq_preset_delete() {
+  _m=$1; _n=$2
+  gq_preset_valid "$_n" || return 1
+  _f="$(dirname "$_m")/presets/$_n.md"
+  [ -f "$_f" ] || { echo "Preset not found: $_n" >&2; return 1; }
+  rm -f "$_f"
+  _mk="$(dirname "$_m")/.preset"
+  if [ -f "$_mk" ] && [ "$(tr -d '\r\n' < "$_mk")" = "$_n" ]; then rm -f "$_mk"; fi
 }
 
 # Adds rows for schema roles that models.md does not have yet.

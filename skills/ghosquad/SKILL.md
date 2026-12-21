@@ -22,7 +22,7 @@ Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this s
 | "back up", "save this session" | `backup` |
 | "sync to vault" | `backup` with `vault` |
 | Testing a PR | `tester` |
-| Turning a role on or off, changing a model | `role` |
+| Turning a role on or off, changing a model, saving or switching model presets | `role` |
 | Setup, "update ghosquad", a broken setup | `setup` or `update` |
 
 If the intent is not clear, ask one short question with 2–3 options. Pass the rest of the request as the skill argument.

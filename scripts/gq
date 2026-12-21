@@ -57,9 +57,19 @@ case "$cmd" in
       list) for r in $(gq_schema_roles); do printf '%s %s\n' "$r" "$(gq_role_row "$m" "$r" || echo missing)"; done ;;
       get) gq_role_row "$m" "$2" ;;
       set) gq_role_set "$m" "$2" "$3" "${4:-}" "${5:-}" ;;
+      use) gq_preset_use "$m" "${2:-}" ;;
+      preset) case "${2:-list}" in
+          list) gq_preset_list "$m" ;;
+          active) gq_preset_active "$m" ;;
+          save) gq_preset_save "$m" "${3:-}" ;;
+          use) gq_preset_use "$m" "${3:-}" ;;
+          show) gq_preset_show "$m" "${3:-}" ;;
+          delete) gq_preset_delete "$m" "${3:-}" ;;
+          *) echo "usage: gq role preset list|active|save <name>|use <name>|show <name>|delete <name>" >&2; exit 2 ;;
+        esac ;;
       add-missing) gq_role_add_missing "$m" ;;
       migrate) gq_role_migrate "$m" ;;
-      *) echo "usage: gq role list|get <role>|set <role> on|off [agent model]|add-missing|migrate" >&2; exit 2 ;;
+      *) echo "usage: gq role list|get <role>|set <role> on|off [agent model]|use <preset>|preset ...|add-missing|migrate" >&2; exit 2 ;;
     esac ;;
   memory) p=$(need_profile) && gq_memory_dir "$p" ;;
   memory-init) p=$(need_profile) && m=$(gq_memory_dir "$p") && gq_memory_init "$m" ;;
