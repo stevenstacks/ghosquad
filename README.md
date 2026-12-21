@@ -146,7 +146,7 @@ A prompt like `Go to the file` does nothing special.
 | `/ghosquad <request>` | Main way in. The router sends the request to the right skill. |
 | `/ghosquad setup` | First setup: team, solo or both; workflow; memory; models. |
 | `/ghosquad update [check]` | After an update: fix the setup, ask only new questions. |
-| `/ghosquad role [<role> on\|off\|model]` | Show roles and models. Turn a role on or off. Change a model. |
+| `/ghosquad role [<role> on\|off\|model \| use <preset> \| preset ...]` | Show roles and models. Turn a role on or off. Change a model. Save or switch named model presets. |
 | `/ghosquad lead [<KEY> \| idea]` | Ticket mode or brainstorm mode. |
 | `/ghosquad hotfix <problem>` | Incident mode. The Leader fixes it alone. |
 | `/ghosquad tester <PR>` | Test a PR with you. |
