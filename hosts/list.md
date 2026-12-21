@@ -5,6 +5,7 @@ A child process inherits its parent's env, so the most specific marker comes fir
 
 | host | marker |
 |---|---|
+| agy | ANTIGRAVITY_AGENT |
 | omp | PI_SESSION_ID |
 | opencode | OPENCODE |
 | claude-code | CLAUDECODE |

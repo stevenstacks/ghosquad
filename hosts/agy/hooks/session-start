@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# AGY SessionStart: gq start, injected as a system message.
+GQ_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+. "$GQ_ROOT/scripts/lib/all.sh"
+input=$(cat)
+cwd=$(printf '%s' "$input" | json_get cwd); cwd=$(to_posix "${cwd:-$PWD}")
+sid=$(printf '%s' "$input" | json_get conversationId)
+tp=$(to_posix "$(printf '%s' "$input" | json_get transcriptPath)")
+msgs=$(GHOSQUAD_HOST=agy gq_start "$cwd" "$sid" "$tp" agy "")
+if [ -n "$msgs" ]; then
+  printf '{"injectSteps":[{"systemMessage":{"systemMessage":"%s"}}]}\n' "$(json_escape "$msgs")"
+else
+  printf '{}\n'
+fi
+exit 0

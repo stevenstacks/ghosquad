@@ -62,3 +62,26 @@ test_uninstall_never_removes_foreign_manifest_paths() {
   inst "$h" uninstall opencode >/dev/null
   assert_ok test -f "$x/keep.txt"
 }
+test_install_agy_links_skills_and_hooks() {
+  h=$(fake_home)
+  out=$(HOME="$h" XDG_CONFIG_HOME="$h/.config" AGY_CONFIG_DIR="$h/.gemini/config" GQ_BIN_DIR="$h/bin" bash "$GQ_ROOT/scripts/gq" install agy)
+  assert_ok test -e "$h/.gemini/config/skills/ghosquad-lead/SKILL.md"
+  assert_ok test -e "$h/.gemini/config/skills/ghosquad/SKILL.md"
+  assert_ok test -f "$h/.gemini/config/plugins/ghosquad-hooks/plugin.json"
+  assert_ok test -f "$h/.gemini/config/plugins/ghosquad-hooks/hooks.json"
+  assert_contains "$(cat "$h/.gemini/config/AGENTS.md")" "ghosquad:start" "block"
+  assert_contains "$out" "G, setup" "next step"
+}
+test_install_agy_no_hooks_skips_plugin() {
+  h=$(fake_home)
+  HOME="$h" XDG_CONFIG_HOME="$h/.config" AGY_CONFIG_DIR="$h/.gemini/config" GQ_BIN_DIR="$h/bin" bash "$GQ_ROOT/scripts/gq" install agy --no-hooks >/dev/null
+  assert_fails test -d "$h/.gemini/config/plugins/ghosquad-hooks"
+}
+test_uninstall_agy_removes_everything() {
+  h=$(fake_home); mkdir -p "$h/.gemini/config"; printf '# My rules\n' > "$h/.gemini/config/AGENTS.md"
+  HOME="$h" XDG_CONFIG_HOME="$h/.config" AGY_CONFIG_DIR="$h/.gemini/config" GQ_BIN_DIR="$h/bin" bash "$GQ_ROOT/scripts/gq" install agy >/dev/null
+  HOME="$h" XDG_CONFIG_HOME="$h/.config" AGY_CONFIG_DIR="$h/.gemini/config" GQ_BIN_DIR="$h/bin" bash "$GQ_ROOT/scripts/gq" uninstall agy >/dev/null
+  assert_eq "$(ls "$h/.gemini/config/skills" | wc -l | tr -d ' ')" "0" "no skills"
+  assert_fails test -d "$h/.gemini/config/plugins/ghosquad-hooks"
+  assert_eq "$(cat "$h/.gemini/config/AGENTS.md")" "# My rules" "rules restored"
+}
