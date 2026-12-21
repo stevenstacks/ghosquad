@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# AGY PreInvocation: gq trigger on the first call of each turn.
+GQ_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+. "$GQ_ROOT/scripts/lib/all.sh"
+input=$(cat)
+inv=$(printf '%s' "$input" | tr -d '\n\r' | sed -nE 's/.*"invocationNum"[[:space:]]*:[[:space:]]*([0-9]+).*/\1/p')
+if [ -n "$inv" ] && [ "$inv" != "0" ]; then
+  printf '{}\n'
+  exit 0
+fi
+cwd=$(to_posix "$(printf '%s' "$input" | json_get cwd)")
+sid=$(printf '%s' "$input" | json_get conversationId)
+msg=$(printf '%s' "$input" | json_get lastUserInput | GHOSQUAD_HOST=agy gq_trigger "${cwd:-$PWD}" "$sid")
+if [ -n "$msg" ]; then
+  printf '{"injectSteps":[{"systemMessage":{"systemMessage":"%s"}}]}\n' "$(json_escape "$msg")"
+else
+  printf '{}\n'
+fi
+exit 0

@@ -74,13 +74,13 @@ Hotfix mode. For an incident. The Leader fixes it alone, with no Builders and no
 
 ## Requirements
 
-- One Leader host: **Claude Code**, **OpenCode** or **OMP** (oh-my-pi).
+- One Leader host: **Claude Code**, **OpenCode**, **AGY** (Antigravity CLI) or **OMP** (oh-my-pi).
 - **bash**. On Windows, use Git Bash or WSL.
 - Optional: **herdr** or **Orca** for worktrees, Builder launch and the message box between agents.
   The plain runtime needs no extra tool.
 - Any agent CLI you want to use for a role, with the models you want.
 
-A Leader on Claude Code uses your Claude plan. A Leader on OpenCode or OMP with a non-Claude
+A Leader on Claude Code uses your Claude plan. A Leader on AGY, OpenCode or OMP with a non-Claude
 model does not.
 
 ## Runtime caps
@@ -99,17 +99,17 @@ name. They ask what it can do, for example how the Leader waits for a Builder.
 /plugin install ghosquad@ghosquad
 ```
 
-**OpenCode or OMP**
+**AGY, OpenCode or OMP**
 
 ```
 git clone https://github.com/stevenstacks/ghosquad ~/ghosquad
-bash ~/ghosquad/scripts/gq install opencode      # or: omp
+bash ~/ghosquad/scripts/gq install agy           # or: opencode, omp
 ```
 
 `gq install` links the skills into the host's skill folder, puts a small `gq` helper in
-`~/.local/bin`, adds a short marked block to the host's global `AGENTS.md`, and adds a hook shim.
-`--no-hooks` skips the shim. `gq uninstall <host>` removes all of it. Your profile and memory stay.
-OMP support is built from the docs and not tested live yet.
+`~/.local/bin`, adds a short marked block to the host's global `AGENTS.md`, and adds a hook shim
+or hook plugin. `--no-hooks` skips the hooks. `gq uninstall <host>` removes all of it. Your
+profile and memory stay. OMP support is built from the docs and not tested live yet.
 
 Then start your host in a project folder and type `G, setup`. Setup asks a few questions and
 writes your profile to `<dir>/.ghosquad/profile.md` and your models to `<dir>/.ghosquad/models.md`.
@@ -230,4 +230,4 @@ repo and keeps no agent sessions.
 
 ## Status
 
-v0.3.2. Leader hosts: Claude Code, OpenCode and OMP (OMP not tested live yet). Next: child terminals for each role (v0.3c).
+v0.3.2. Leader hosts: Claude Code, OpenCode, AGY (Antigravity CLI) and OMP (OMP not tested live yet). Next: child terminals for each role (v0.3c).

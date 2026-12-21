@@ -64,3 +64,12 @@ test_opencode_wrapper_falls_back_to_plan() {
   out=$(printf 'hi' | XDG_CONFIG_HOME="$h" PATH="$d:$PATH" bash "$GQ_ROOT/hosts/opencode/agent.sh" m 2>/dev/null)
   assert_contains "$out" "--agent plan" "fallback"
 }
+test_agy_wrapper_passes_prompt_and_flags() {
+  d=$(mk_tmp)
+  printf '#!/usr/bin/env bash\necho "ARGS:$*"\n' > "$d/agy"; chmod +x "$d/agy"
+  out=$(printf 'hello' | PATH="$d:$PATH" bash "$GQ_ROOT/hosts/agy/agent.sh" model-x)
+  assert_contains "$out" "--model model-x" "model"
+  assert_contains "$out" "--disable-slash-commands" "no skills"
+  assert_contains "$out" "--sandbox" "sandbox"
+  assert_contains "$out" "-p hello" "prompt"
+}

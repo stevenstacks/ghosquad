@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# AGY Stop: gq end when a turn finishes normally.
+GQ_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+. "$GQ_ROOT/scripts/lib/all.sh"
+input=$(cat)
+reason=$(printf '%s' "$input" | json_get terminationReason)
+if [ -z "$reason" ] || [ "$reason" = "NO_TOOL_CALL" ]; then
+  cwd=$(to_posix "$(printf '%s' "$input" | json_get cwd)")
+  sid=$(printf '%s' "$input" | json_get conversationId)
+  tp=$(to_posix "$(printf '%s' "$input" | json_get transcriptPath)")
+  gq_end "${cwd:-$PWD}" "$sid" "$tp" agy
+fi
+printf '{"decision":"stop"}\n'
+exit 0
