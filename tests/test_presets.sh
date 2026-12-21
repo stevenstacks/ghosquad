@@ -86,3 +86,30 @@ EOT
   assert_eq "$(cd "$d" && gq role preset active)" "cc+agy" "active unchanged"
   assert_fails sh -c "cd '$d' && bash '$GQ_ROOT/scripts/gq' role use missing"
 }
+
+test_preset_new_and_set_without_touching_active_models() {
+  d=$(mk_preset_dir)
+  (cd "$d" && gq role set builder on claude-code model-a && gq role preset save cc+opencode)
+
+  assert_ok sh -c "cd '$d' && bash '$GQ_ROOT/scripts/gq' role preset new cc+agy cc+opencode"
+  assert_fails sh -c "cd '$d' && bash '$GQ_ROOT/scripts/gq' role preset new cc+agy"
+  assert_ok sh -c "cd '$d' && bash '$GQ_ROOT/scripts/gq' role preset set cc+agy builder on agy model-b"
+  assert_ok sh -c "cd '$d' && bash '$GQ_ROOT/scripts/gq' role preset set cc+agy skeptic off"
+
+  assert_eq "$(cd "$d" && gq role preset active)" "cc+opencode" "active unchanged"
+  assert_eq "$(cd "$d" && gq role get builder)" "on claude-code model-a" "models unchanged"
+  assert_contains "$(cd "$d" && gq role preset show cc+agy)" "builder on agy model-b" "preset updated"
+  assert_contains "$(cd "$d" && gq role preset show cc+agy)" "skeptic off" "preset skeptic off"
+  assert_fails sh -c "cd '$d' && bash '$GQ_ROOT/scripts/gq' role preset set cc+agy leader off"
+}
+
+test_preset_set_on_active_syncs_models_and_keeps_log() {
+  d=$(mk_preset_dir); m="$d/.ghosquad/models.md"
+  printf '| 2026-01-01 | task-2 | writer | model-a | yes | 0 | PASS |\n' >> "$m"
+  (cd "$d" && gq role set writer on opencode prov/model-a && gq role preset save cc+opencode)
+
+  assert_ok sh -c "cd '$d' && bash '$GQ_ROOT/scripts/gq' role preset set cc+opencode writer on agy model-c"
+  assert_eq "$(cd "$d" && gq role preset active)" "cc+opencode" "stays active"
+  assert_eq "$(cd "$d" && gq role get writer)" "on agy model-c" "models synced"
+  assert_contains "$(cat "$m")" "task-2" "log preserved"
+}

@@ -111,6 +111,43 @@ gq_preset_save() {
   printf '%s\n' "$_n" > "$(dirname "$_m")/.preset"
 }
 
+gq_preset_new() {
+  _m=$1; _n=$2; _from=${3:-}
+  gq_preset_valid "$_n" || return 1
+  _dir="$(dirname "$_m")/presets"
+  _f="$_dir/$_n.md"
+  [ -f "$_f" ] && { echo "Preset already exists: $_n" >&2; return 1; }
+  if [ -n "$_from" ]; then
+    gq_preset_valid "$_from" || return 1
+    _src="$_dir/$_from.md"
+    [ -f "$_src" ] || { echo "Preset not found: $_from" >&2; return 1; }
+  else
+    _src="$_m"
+  fi
+  mkdir -p "$_dir" || return 1
+  _t="$_f.tmp.$$"
+  {
+    printf '# Ghosquad preset: %s\n\n| role | state | agent | model |\n|---|---|---|---|\n' "$_n"
+    for _r in $(gq_schema_roles); do
+      _row=$(gq_role_row "$_src" "$_r") || _row="on - -"
+      set -- $_row
+      printf '| %s | %s | %s | %s |\n' "$_r" "$1" "${2:--}" "${3:--}"
+    done
+  } > "$_t" && mv "$_t" "$_f" || { rm -f "$_t"; return 1; }
+}
+
+gq_preset_set() {
+  _m=$1; _n=$2; _r=$3; _s=$4; _a=${5:-}; _mod=${6:-}
+  gq_preset_valid "$_n" || return 1
+  _f="$(dirname "$_m")/presets/$_n.md"
+  [ -f "$_f" ] || { echo "Preset not found: $_n" >&2; return 1; }
+  gq_role_set "$_f" "$_r" "$_s" "$_a" "$_mod" || return 1
+  _act=$(gq_preset_active "$_m" 2>/dev/null || true)
+  if [ "$_act" = "$_n" ]; then
+    gq_preset_use "$_m" "$_n" || return 1
+  fi
+}
+
 gq_preset_use() {
   _m=$1; _n=$2
   gq_preset_valid "$_n" || return 1

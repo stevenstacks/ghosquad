@@ -61,11 +61,13 @@ case "$cmd" in
       preset) case "${2:-list}" in
           list) gq_preset_list "$m" ;;
           active) gq_preset_active "$m" ;;
+          new) gq_preset_new "$m" "${3:-}" "${4:-}" ;;
           save) gq_preset_save "$m" "${3:-}" ;;
+          set) gq_preset_set "$m" "${3:-}" "${4:-}" "${5:-}" "${6:-}" "${7:-}" ;;
           use) gq_preset_use "$m" "${3:-}" ;;
           show) gq_preset_show "$m" "${3:-}" ;;
           delete) gq_preset_delete "$m" "${3:-}" ;;
-          *) echo "usage: gq role preset list|active|save <name>|use <name>|show <name>|delete <name>" >&2; exit 2 ;;
+          *) echo "usage: gq role preset list|active|new <name> [from]|save <name>|set <name> <role> on|off [agent model]|use <name>|show <name>|delete <name>" >&2; exit 2 ;;
         esac ;;
       add-missing) gq_role_add_missing "$m" ;;
       migrate) gq_role_migrate "$m" ;;
