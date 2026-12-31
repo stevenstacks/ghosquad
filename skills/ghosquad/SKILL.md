@@ -11,7 +11,8 @@ Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this s
 
 1. Run `gq start --once`. Show its output, if any, in one short block. If the output says multiple presets match this host, ask the user which preset to use (and run `gq role use <preset>`) before you continue.
 2. If the request starts with a skill name (`setup`, `update`, `role`, `backup`, `recall`, `lead`, `hotfix`, `tester`, `inspect`, `skeptic`), invoke that skill with the rest of the request.
-3. Else use the table. `gq skill <name>` prints the skill name to invoke on this host (for example `gq skill lead`).
+3. If the request is about quota, limits or usage left on a plan, run `gq quota`, show the table, and stop.
+4. Else use the table. `gq skill <name>` prints the skill name to invoke on this host (for example `gq skill lead`).
 
 | The request is about | Skill |
 |---|---|

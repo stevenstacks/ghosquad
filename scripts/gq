@@ -76,6 +76,14 @@ case "$cmd" in
       migrate) gq_role_migrate "$m" ;;
       *) echo "usage: gq role list|get <role>|set <role> on|off [agent model]|use <preset>|preset ...|add-missing|migrate" >&2; exit 2 ;;
     esac ;;
+  quota)
+    p=$(need_profile) || exit 1; m="$(dirname "$p")/models.md"
+    case "${1:-}" in
+      "") gq_quota_table "$m" ;;
+      check) gq_quota_check "$m" "${2:?usage: gq quota check <role>}" ;;
+      log) gq_quota_log "$m" "${2:-manual}" ;;
+      *) echo "usage: gq quota [check <role>]" >&2; exit 2 ;;
+    esac ;;
   memory) p=$(need_profile) && gq_memory_dir "$p" ;;
   memory-init) p=$(need_profile) && m=$(gq_memory_dir "$p") && gq_memory_init "$m" ;;
   state) p=$(need_profile) && m=$(gq_memory_dir "$p") || exit 1

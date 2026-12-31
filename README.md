@@ -154,6 +154,16 @@ A prompt like `Go to the file` does nothing special.
 | `/ghosquad skeptic` | Challenge a plan once. |
 | `/ghosquad backup [vault \| reminder-off \| reminder-on]` | Save the session to memory, or sync to the vault. |
 | `/ghosquad recall <question>` | Ask the memory. |
+| `/ghosquad quota` | Show what is left on each AI plan. |
+
+## Quota
+
+`gq quota` shows the 5-hour and weekly quota left on each plan that your roles or presets use.
+`gq quota check <role>` checks the plan of one role. Exit codes: 0 ok, 3 low (under 20%), 4 empty,
+5 unknown. It works for Claude Code and AGY. It calls only their own CLI and reads no login token.
+
+Each session start and end adds the numbers to `<dir>/.ghosquad/quota.log`, at most once in 10
+minutes. Set `GHOSQUAD_NO_QUOTA_LOG=1` to stop it.
 
 ## Memory
 

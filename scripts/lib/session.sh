@@ -20,6 +20,7 @@ gq_start() {
   fi
   if _prof=$(gq_find_profile "$_cwd"); then
     gq_preset_auto "$(dirname "$_prof")/models.md" "$_host"
+    gq_quota_log_bg "$_prof" start
   fi
   if gq_health_due "$_cwd"; then
     _probs=$(gq_health "$_cwd")
@@ -72,6 +73,7 @@ gq_end() {
   [ -n "${GHOSQUAD_WORKER:-}" ] && return 0
   [ -n "$2" ] || return 0
   _prof=$(gq_find_profile "$1") || return 0
+  gq_quota_log_bg "$_prof" end
   _m=$(gq_mem_of "$1") || return 0
   gq_writer_off "$_prof" && return 0
   _mode=$(gq_get "$_prof" backup || echo ghosquad)
