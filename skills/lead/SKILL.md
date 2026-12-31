@@ -42,7 +42,8 @@ Always, also on `ask`: list each decision (decision, reason, source) in the plan
 
 1. Help shape the idea. Ask only about product choices.
 2. Check facts against the repo, not memory.
-3. Write the idea back in 3–5 lines and get a yes.
+3. If the idea is meant to earn money, ask who pays and if they could build it themselves with AI. Developers often can, so say this early. Offer the `skeptic` skill in idea mode once.
+4. Write the idea back in 3–5 lines and get a yes.
 
 ## 2. Size it
 

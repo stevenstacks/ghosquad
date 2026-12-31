@@ -151,7 +151,7 @@ A prompt like `Go to the file` does nothing special.
 | `/ghosquad hotfix <problem>` | Incident mode. The Leader fixes it alone. |
 | `/ghosquad tester <PR>` | Test a PR with you. |
 | `/ghosquad inspect <branch>` | Design, security and performance check. |
-| `/ghosquad skeptic` | Challenge a plan once. |
+| `/ghosquad skeptic [idea <idea>]` | Challenge a plan once, or a business idea before you plan it. |
 | `/ghosquad backup [vault \| reminder-off \| reminder-on]` | Save the session to memory, or sync to the vault. |
 | `/ghosquad recall <question>` | Ask the memory. |
 

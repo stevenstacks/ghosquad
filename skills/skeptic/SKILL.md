@@ -1,6 +1,6 @@
 ---
 name: skeptic
-description: "Send a finished plan once to the Skeptic, a cheaper model that looks for what will fail. Used by the Ghosquad Leader for large features. Use for /ghosquad:skeptic or 'ask the skeptic'."
+description: "Send a finished plan once to the Skeptic, a cheaper model that looks for what will fail. Used by the Ghosquad Leader for large features. Also challenges a business idea before planning. Use for /ghosquad:skeptic, '/ghosquad:skeptic idea <idea>' or 'ask the skeptic'."
 ---
 
 # Skeptic
@@ -18,6 +18,12 @@ Run helpers with `gq <command>`. If `scripts/gq` exists two folders above this s
 4. If no other model family is available, use a subagent on another model of your own family, and say that the Skeptic is weaker this time.
 
 Expect 1–5 minutes and one request.
+
+## Idea mode
+
+`/ghosquad:skeptic idea <idea>` challenges an idea before a plan exists, at any size. Write a
+half-page brief: the problem, who pays, the price, what they use now, and known competitors. Mark
+each guess as a guess. Send the brief in place of `<plan.md>`.
 
 ## Before sending
 
